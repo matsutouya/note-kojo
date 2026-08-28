@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>note工場</title>
+<style>
+  :root {
+    --bg: #f7f8f8;
+    --panel: #ffffff;
+    --panel2: #f3f6f5;
+    --line: #e6e9e8;
+    --line2: #dcdfde;
+    --text: #1c2120;
+    --muted: #7b8584;
+    --accent: #41c9b4;
+    --accent-d: #2fb6a1;
+    --accent-ink: #0e8472;
+    --accent-soft: #ecf9f6;
+    --ok: #41c9b4;
+    --warn: #c9a041;
+    --warn-soft: #fbf6ec;
+    --err: #c45b5b;
+    --err-soft: #fbeeee;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Helvetica Neue", Arial, "Yu Gothic", Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.85;
+    font-size: 15px;
+  }
+  ::selection { background: var(--accent-soft); }
+  .wrap { max-width: 740px; margin: 0 auto; padding: 0 18px 96px; }
+
+  .topbar { border-bottom: 1px solid var(--line); background: var(--panel); margin: 0 -18px 26px; }
+  .topbar-inner { max-width: 740px; margin: 0 auto; padding: 16px 18px; display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 800; }
+  .brand-name { font-size: 18px; font-weight: 800; letter-spacing: .02em; }
+  .brand-tag { color: var(--muted); font-size: 12px; margin-left: auto; }
+  h1 { font-size: 25px; font-weight: 800; margin: 6px 0 6px; letter-spacing: .01em; }
+  h1 .dot { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; line-height: 1.7; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20,30,28,.03); }
+  .label { font-size: 13px; color: #45504e; margin-bottom: 10px; display: block; font-weight: 700; }
+  .accounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 560px) { .accounts { grid-template-columns: repeat(2, 1fr); } }
+  .acc-btn {
+    background: #fff; border: 1px solid var(--line); color: var(--text);
+    border-radius: 12px; padding: 13px 12px; cursor: pointer; text-align: left;
+    transition: .14s ease; font-size: 14px;
+  }
+  .acc-btn:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(65,201,180,.14); transform: translateY(-1px); }
+  .acc-btn.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .acc-btn .name { font-weight: 700; }
+  .acc-btn .desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  textarea, input[type=text], input[type=password], input[type=url] {
+    width: 100%; background: #fff; border: 1px solid var(--line2); color: var(--text);
+    border-radius: 10px; padding: 12px 14px; font-size: 16px; font-family: inherit; resize: vertical; line-height: 1.7;
+  }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea::placeholder, input::placeholder { color: #aab2b1; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden; background: #fff; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .seg button { background: transparent; color: var(--muted); border: 0; padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 600; border-radius: 999px; transition: .14s; }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--accent); color: #fff; }
+  .gen-btn {
+    width: 100%; background: var(--accent);
+    color: #fff; border: 0; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800;
+    cursor: pointer; margin-top: 4px; transition: .14s; box-shadow: 0 4px 14px rgba(65,201,180,.32); letter-spacing: .02em;
+  }
+  .gen-btn:hover { background: var(--accent-d); box-shadow: 0 6px 18px rgba(65,201,180,.4); }
+  .gen-btn:active { transform: translateY(1px); }
+  .gen-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
+  .copy-btn, .mini-btn {
+    background: #fff; border: 1px solid var(--line2); color: var(--text); border-radius: 999px;
+    padding: 10px 16px; cursor: pointer; font-size: 13px; font-weight: 600; transition: .14s;
+  }
+  .copy-btn:hover, .mini-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .copy-btn.copied { border-color: var(--ok); color: var(--accent-ink); background: var(--accent-soft); }
+  .sec-btn {
+    width: 100%; background: #fff; color: var(--text); border: 1px solid var(--line2);
+    border-radius: 12px; padding: 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: .14s;
+  }
+  .sec-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.65; }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .axis-group { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+  .axis-group:last-child { margin-bottom: 0; }
+  .axis-label { flex: 0 0 64px; font-size: 11.5px; color: #45504e; padding-top: 8px; font-weight: 700; }
+  .angles { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
+  .angle-chip { background: #fff; border: 1px solid var(--line2); color: #56615f; border-radius: 999px; padding: 6px 13px; font-size: 12px; cursor: pointer; transition: .14s; }
+  .angle-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .angle-chip.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .status { display: none; border-radius: 12px; padding: 12px 14px; margin: 12px 0 0; font-size: 13.5px; line-height: 1.7; }
+  .status.show { display: block; }
+  .status.ok { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid #b7ebe2; }
+  .status.warn { background: var(--warn-soft); color: #7a5e14; border: 1px solid #ead7a2; }
+  .status.err { background: var(--err-soft); color: #8a3333; border: 1px solid #efc4c4; }
+  .fallback { display: none; margin-top: 12px; }
+  .fallback.show { display: block; }
+  .fallback textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; background: #fbfcfc; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+  .gate {
+    display: none; position: fixed; inset: 0; background: rgba(247,248,248,.92);
+    z-index: 20; align-items: center; justify-content: center; padding: 20px;
+  }
+  .gate.show { display: flex; }
+  .gate-card { width: 100%; max-width: 400px; }
+  .saved { color: var(--accent-ink); font-size: 12px; margin-top: 6px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<div id="gate" class="gate">
+  <div class="card gate-card">
+    <span class="label">このブラウザのゲート</span>
+    <input type="password" id="gateInput" placeholder="パスワード" autocomplete="off">
+    <button class="gen-btn" id="gateBtn" type="button">開く</button>
+    <div class="hint">接続で設定したゲートパスワードを入力（このタブの間だけ覚える）</div>
+    <div id="gateErr" class="status err"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <span class="brand-mark">n</span>
+      <span class="brand-name">note工場</span>
+      <span class="brand-tag">えらぶ → 送る → 下書き</span>
+    </div>
+  </div>
+  <h1>つくりたいnoteを<span class="dot">、</span>選ぶだけ。</h1>
+  <div class="sub">アカウントとテーマを選んで「作る」。下書きは Grok Bot の note に届く。投稿はしない。</div>
+
+  <div class="card">
+    <span class="label">接続</span>
+    <div class="field">
+      <span class="hint" style="margin:0 0 6px;display:block;">webhook URL（Grok Bot 定型「note工場ジョブ」から）</span>
+      <input type="url" id="webhook" placeholder="https://" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <span class="hint" style="margin:0 0 6px;display:block;">送信キー（任意・Authorization / X-Webhook-Key）</span>
+      <input type="password" id="senderKey" placeholder="任意" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="hint" style="margin:0 0 6px;display:block;">このブラウザのゲートパスワード（任意・タブごとに一度）</span>
+      <input type="password" id="gatePass" placeholder="任意" autocomplete="off">
+    </div>
+    <div class="saved" id="savedHint">このブラウザにだけ保存。サーバーには置かない。</div>
+  </div>
+
+  <div class="card">
+    <span class="label">1. アカウント</span>
+    <div class="accounts" id="accounts"></div>
+  </div>
+
+  <div class="card">
+    <span class="label">2. モード</span>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-v="plan">企画だけ</button>
+      <button type="button" data-v="full" class="active">企画→執筆</button>
+      <button type="button" data-v="review">レビューのみ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">3. テーマ</span>
+    <textarea id="theme" rows="3" placeholder="例：メガ割で月30万稼いだ話 / 2026年のAI副業トレンドまとめ"></textarea>
+    <div class="field" style="margin-top:14px;margin-bottom:0;">
+      <span class="label">今日の気分</span>
+      <input type="text" id="mood" placeholder="今日の気分" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">4. 種別</span>
+    <div class="seg" id="paidSeg">
+      <button type="button" data-v="0" class="active">無料</button>
+      <button type="button" data-v="1">有料</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <span class="label">5. 軸（任意）</span>
+    <div class="axis-group"><span class="axis-label">書き方</span><div class="angles" id="ax-angle"></div></div>
+    <div class="axis-group"><span class="axis-label">悩み</span><div class="angles" id="ax-need"></div></div>
+    <div class="axis-group"><span class="axis-label">フェーズ</span><div class="angles" id="ax-phase"></div></div>
+    <div class="axis-group"><span class="axis-label">読者</span><div class="angles" id="ax-reader"></div></div>
+  </div>
+
+  <button class="gen-btn" id="sendBtn" type="button" disabled>接続で webhook URL を入れて</button>
+  <button class="sec-btn" id="copyPromptBtn" type="button">プロンプトをコピー</button>
+  <div id="status" class="status"></div>
+  <div id="fallback" class="fallback">
+    <textarea id="curlBox" readonly></textarea>
+    <div class="actions">
+      <button class="copy-btn" id="copyCurlBtn" type="button">curl をコピー</button>
+      <button class="mini-btn" id="retryBtn" type="button">もう一度送る</button>
+      <button class="mini-btn" id="beaconBtn" type="button">ビーコンで送る</button>
+    </div>
+  </div>
+
+  <div class="foot">投稿はしない。下書きだけ。</div>
+</div>
+
+<script>
+(function () {
+  const LS_WEBHOOK = "nf_webhook";
+  const LS_KEY = "nf_sender_key";
+  const LS_GATE = "nf_gate_pass";
+  const SS_UNLOCK = "nf_gate_ok";
+
+  const ACCOUNTS = [
+    ["kenta", "ケンタ"],
+    ["odorokiya", "驚き屋"],
+    ["matsutouya", "松任谷"],
+    ["paystruct", "Paystruct"],
+    ["ryu", "RYU"],
+    ["uranai", "まさと"],
+    ["satori", "さとり"],
+    ["masa", "MASA"],
+    ["marques", "マーケス"],
+    ["genta", "ゲンタ"],
+    ["kaede", "かえで"],
+    ["chatlady", "チャトレ"],
+    ["tetsu", "テツ"],
+    ["aruani", "アル兄"],
+    ["paris-linkedin", "LinkedIn"],
+    ["general", "汎用"]
+  ];
+
+  const AXES = {
+    angle: ["体験談", "ハウツー", "失敗談", "比較", "逆張り"],
+    need: ["お金", "時間", "将来", "失敗回避"],
+    phase: ["知る前", "検討", "開始直後", "伸び悩み"],
+    reader: ["完全初心者", "主婦", "会社員", "中級者"]
+  };
+
+  const state = {
+    account: "",
+    mode: "full",
+    paid: false,
+    axes: { angle: "", need: "", phase: "", reader: "" }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const webhookEl = $("webhook");
+  const keyEl = $("senderKey");
+  const gatePassEl = $("gatePass");
+  const sendBtn = $("sendBtn");
+  const statusEl = $("status");
+  const fallbackEl = $("fallback");
+  const curlBox = $("curlBox");
+
+  function loadSettings() {
+    webhookEl.value = localStorage.getItem(LS_WEBHOOK) || "";
+    keyEl.value = localStorage.getItem(LS_KEY) || "";
+    gatePassEl.value = localStorage.getItem(LS_GATE) || "";
+    syncSendBtn();
+  }
+
+  function persistSettings() {
+    localStorage.setItem(LS_WEBHOOK, webhookEl.value.trim());
+    localStorage.setItem(LS_KEY, keyEl.value);
+    const prev = localStorage.getItem(LS_GATE) || "";
+    const next = gatePassEl.value;
+    localStorage.setItem(LS_GATE, next);
+    if (next && next !== prev) sessionStorage.removeItem(SS_UNLOCK);
+    if (!next) sessionStorage.removeItem(SS_UNLOCK);
+    $("savedHint").textContent = "このブラウザに保存した。サーバーには置かない。";
+    syncSendBtn();
+    applyGate();
+  }
+
+  function webhookUrl() {
+    return (localStorage.getItem(LS_WEBHOOK) || webhookEl.value || "").trim();
+  }
+  function senderKey() {
+    return (localStorage.getItem(LS_KEY) || keyEl.value || "").trim();
+  }
+
+  function syncSendBtn() {
+    const ok = !!webhookUrl();
+    sendBtn.disabled = !ok;
+    sendBtn.textContent = ok ? "作る" : "接続で webhook URL を入れて";
+  }
+
+  function applyGate() {
+    const pass = localStorage.getItem(LS_GATE) || "";
+    const unlocked = sessionStorage.getItem(SS_UNLOCK) === "1";
+    $("gate").classList.toggle("show", !!(pass && !unlocked));
+  }
+
+  $("gateBtn").onclick = function () {
+    const pass = localStorage.getItem(LS_GATE) || "";
+    if ($("gateInput").value === pass) {
+      sessionStorage.setItem(SS_UNLOCK, "1");
+      $("gateErr").classList.remove("show");
+      applyGate();
+    } else {
+      showBox($("gateErr"), "err", "パスワードが違う");
+    }
+  };
+  $("gateInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("gateBtn").click();
+  });
+
+  ["input", "change"].forEach(function (ev) {
+    webhookEl.addEventListener(ev, persistSettings);
+    keyEl.addEventListener(ev, persistSettings);
+    gatePassEl.addEventListener(ev, persistSettings);
+  });
+
+  const accDiv = $("accounts");
+  ACCOUNTS.forEach(function (pair) {
+    const slug = pair[0], name = pair[1];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "acc-btn";
+    b.innerHTML = '<div class="name">' + name + '</div><div class="desc">' + slug + "</div>";
+    b.onclick = function () {
+      state.account = slug;
+      accDiv.querySelectorAll(".acc-btn").forEach(function (x) { x.classList.remove("active"); });
+      b.classList.add("active");
+    };
+    accDiv.appendChild(b);
+  });
+
+  $("modeSeg").addEventListener("click", function (e) {
+    if (e.target.tagName !== "BUTTON") return;
+    state.mode = e.target.dataset.v;
+    $("modeSeg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+    e.target.classList.add("active");
+  });
+
+  $("paidSeg").addEventListener("click", function (e) {
+    if (e.target.tagName !== "BUTTON") return;
+    state.paid = e.target.dataset.v === "1";
+    $("paidSeg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+    e.target.classList.add("active");
+  });
+
+  function renderAxis(id, key, chips) {
+    const box = $(id);
+    chips.forEach(function (label) {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "angle-chip";
+      c.textContent = label;
+      c.onclick = function () {
+        state.axes[key] = state.axes[key] === label ? "" : label;
+        box.querySelectorAll(".angle-chip").forEach(function (x) {
+          x.classList.toggle("active", x.textContent === state.axes[key]);
+        });
+      };
+      box.appendChild(c);
+    });
+  }
+  renderAxis("ax-angle", "angle", AXES.angle);
+  renderAxis("ax-need", "need", AXES.need);
+  renderAxis("ax-phase", "phase", AXES.phase);
+  renderAxis("ax-reader", "reader", AXES.reader);
+
+  function payload() {
+    return {
+      account: state.account,
+      mode: state.mode,
+      theme: $("theme").value.trim(),
+      mood: $("mood").value.trim(),
+      paid: !!state.paid,
+      axes: {
+        angle: state.axes.angle,
+        need: state.axes.need,
+        phase: state.axes.phase,
+        reader: state.axes.reader
+      }
+    };
+  }
+
+  function showBox(el, kind, text) {
+    el.className = "status show " + kind;
+    el.textContent = text;
+  }
+  function hideFallback() {
+    fallbackEl.classList.remove("show");
+    curlBox.value = "";
+  }
+  function showFallback(cmd) {
+    curlBox.value = cmd;
+    fallbackEl.classList.add("show");
+  }
+
+  function buildCurl(body) {
+    const url = webhookUrl();
+    const key = senderKey();
+    const json = JSON.stringify(body);
+    let cmd = "curl -sS -X POST " + shellQuote(url) + " \\\n  -H " + shellQuote("Content-Type: application/json");
+    if (key) {
+      cmd += " \\\n  -H " + shellQuote("Authorization: " + key);
+      cmd += " \\\n  -H " + shellQuote("X-Webhook-Key: " + key);
+    }
+    cmd += " \\\n  -d " + shellQuote(json);
+    return cmd;
+  }
+  function shellQuote(s) {
+    return "'" + String(s).replace(/'/g, "'\\''") + "'";
+  }
+
+  function headersForCors() {
+    const h = { "Content-Type": "application/json" };
+    const key = senderKey();
+    if (key) {
+      h.Authorization = key;
+      h["X-Webhook-Key"] = key;
+    }
+    return h;
+  }
+
+  async function sendJob() {
+    const url = webhookUrl();
+    if (!url) {
+      showBox(statusEl, "err", "接続で webhook URL を入れて");
+      return;
+    }
+    if (!state.account) {
+      showBox(statusEl, "err", "アカウントを選んでください");
+      return;
+    }
+    const body = payload();
+    const raw = JSON.stringify(body);
+    sendBtn.disabled = true;
+    sendBtn.textContent = "送っている…";
+    hideFallback();
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        mode: "cors",
+        headers: headersForCors(),
+        body: raw
+      });
+      if (res.ok) {
+        showBox(statusEl, "ok", "送った。下書きは Grok Bot の note に届く");
+        return;
+      }
+      showBox(statusEl, "warn", "応答は来た（" + res.status + "）。note のチャットを見て。だめならもう一度送る");
+      showFallback(buildCurl(body));
+      return;
+    } catch (err) {
+      /* CORS / TypeError — retry no-cors */
+    }
+
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain" },
+        body: raw
+      });
+      showBox(statusEl, "warn", "送ったつもり。note のチャットを見て");
+      showFallback(buildCurl(body));
+    } catch (err2) {
+      showBox(statusEl, "err", "ブラウザから直接送れなかった。下の内容をコピーするか、同じネットなら後で直す");
+      showFallback(buildCurl(body));
+    }
+  }
+
+  function finishSend() {
+    syncSendBtn();
+  }
+
+  sendBtn.onclick = function () {
+    sendJob().finally(finishSend);
+  };
+  $("retryBtn").onclick = function () {
+    sendJob().finally(finishSend);
+  };
+  $("beaconBtn").onclick = function () {
+    const url = webhookUrl();
+    if (!url || !state.account) {
+      showBox(statusEl, "err", "接続とアカウントを確認して");
+      return;
+    }
+    const body = payload();
+    const raw = JSON.stringify(body);
+    let ok = false;
+    try {
+      ok = navigator.sendBeacon(url, new Blob([raw], { type: "text/plain" }));
+    } catch (e) {
+      ok = false;
+    }
+    if (ok) {
+      showBox(statusEl, "warn", "送ったつもり。note のチャットを見て");
+    } else {
+      showBox(statusEl, "err", "ブラウザから直接送れなかった。下の内容をコピーするか、同じネットなら後で直す");
+    }
+    showFallback(buildCurl(body));
+  };
+
+  function flashCopy(btn, label) {
+    btn.classList.add("copied");
+    const prev = btn.textContent;
+    btn.textContent = label;
+    setTimeout(function () {
+      btn.classList.remove("copied");
+      btn.textContent = prev;
+    }, 1600);
+  }
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e2) {}
+      document.body.removeChild(ta);
+      return true;
+    }
+  }
+
+  $("copyPromptBtn").onclick = async function () {
+    if (!state.account) {
+      showBox(statusEl, "err", "アカウントを選んでください");
+      return;
+    }
+    const theme = $("theme").value.trim() || "企画から";
+    const line = "/note-factory " + state.account + " " + theme;
+    await copyText(line);
+    flashCopy($("copyPromptBtn"), "コピーした");
+    showBox(statusEl, "ok", line);
+    hideFallback();
+  };
+
+  $("copyCurlBtn").onclick = async function () {
+    if (!curlBox.value) return;
+    await copyText(curlBox.value);
+    flashCopy($("copyCurlBtn"), "コピーした");
+  };
+
+  loadSettings();
+  applyGate();
+})();
+</script>
+</body>
+</html>
