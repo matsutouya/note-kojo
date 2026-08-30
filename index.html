@@ -3,516 +3,860 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>note工場</title>
+<title>note机</title>
 <style>
   :root {
-    --bg: #f7f8f8;
+    --bg: #f4f6f5;
     --panel: #ffffff;
-    --panel2: #f3f6f5;
-    --line: #e6e9e8;
-    --line2: #dcdfde;
-    --text: #1c2120;
-    --muted: #7b8584;
+    --line: #e2e7e6;
+    --line2: #d4dad8;
+    --text: #1a1f1e;
+    --muted: #4a5352;
     --accent: #41c9b4;
-    --accent-d: #2fb6a1;
-    --accent-ink: #0e8472;
-    --accent-soft: #ecf9f6;
-    --ok: #41c9b4;
-    --warn: #c9a041;
+    --accent-d: #0b6b5e;
+    --accent-ink: #0a6b5c;
+    --accent-soft: #e7f7f4;
+    --cream: #f7f3ea;
+    --warn: #8a6414;
     --warn-soft: #fbf6ec;
-    --err: #c45b5b;
+    --err: #8a3333;
     --err-soft: #fbeeee;
+    --ok-soft: #e7f7f4;
+    --chip-h: 44px;
   }
   * { box-sizing: border-box; }
   html { -webkit-font-smoothing: antialiased; }
   body {
     margin: 0;
-    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Helvetica Neue", Arial, "Yu Gothic", Meiryo, sans-serif;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
     background: var(--bg);
     color: var(--text);
-    line-height: 1.85;
+    line-height: 1.7;
     font-size: 15px;
   }
+  button, input, textarea { font-family: inherit; }
+  button { color: var(--text); }
   ::selection { background: var(--accent-soft); }
-  .wrap { max-width: 740px; margin: 0 auto; padding: 0 18px 96px; }
 
-  .topbar { border-bottom: 1px solid var(--line); background: var(--panel); margin: 0 -18px 26px; }
-  .topbar-inner { max-width: 740px; margin: 0 auto; padding: 16px 18px; display: flex; align-items: center; gap: 10px; }
-  .brand-mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 16px; font-weight: 800; }
-  .brand-name { font-size: 18px; font-weight: 800; letter-spacing: .02em; }
-  .brand-tag { color: var(--muted); font-size: 12px; margin-left: auto; }
-  h1 { font-size: 25px; font-weight: 800; margin: 6px 0 6px; letter-spacing: .01em; }
-  h1 .dot { color: var(--accent); }
-  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; line-height: 1.7; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    height: 56px;
+  }
+  .topbar-inner {
+    max-width: 1280px; margin: 0 auto;
+    height: 56px; padding: 0 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--accent); color: #10332e;
+    display: grid; place-items: center;
+    font-size: 14px; font-weight: 800; flex: 0 0 auto;
+  }
+  .brand-name { font-size: 16px; font-weight: 800; letter-spacing: .04em; }
+  .top-acc {
+    margin-left: auto; font-weight: 700; font-size: 14px; color: var(--text);
+    max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(20,30,28,.03); }
-  .label { font-size: 13px; color: #45504e; margin-bottom: 10px; display: block; font-weight: 700; }
-  .accounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  @media (max-width: 560px) { .accounts { grid-template-columns: repeat(2, 1fr); } }
-  .acc-btn {
-    background: #fff; border: 1px solid var(--line); color: var(--text);
-    border-radius: 12px; padding: 13px 12px; cursor: pointer; text-align: left;
-    transition: .14s ease; font-size: 14px;
+  .desk {
+    max-width: 1440px; margin: 0 auto;
+    padding: 16px 16px 72px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1.15fr) 340px;
+    gap: 16px; align-items: start;
   }
-  .acc-btn:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(65,201,180,.14); transform: translateY(-1px); }
-  .acc-btn.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .acc-btn .name { font-weight: 700; }
-  .acc-btn .desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
-  textarea, input[type=text], input[type=password], input[type=url] {
-    width: 100%; background: #fff; border: 1px solid var(--line2); color: var(--text);
-    border-radius: 10px; padding: 12px 14px; font-size: 16px; font-family: inherit; resize: vertical; line-height: 1.7;
+  .rail, .col-img {
+    position: sticky; top: 72px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
   }
-  textarea:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  textarea::placeholder, input::placeholder { color: #aab2b1; }
-  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
-  .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden; background: #fff; padding: 3px; gap: 2px; flex-wrap: wrap; }
-  .seg button { background: transparent; color: var(--muted); border: 0; padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 600; border-radius: 999px; transition: .14s; }
-  .seg button:hover { color: var(--text); }
-  .seg button.active { background: var(--accent); color: #fff; }
-  .gen-btn {
-    width: 100%; background: var(--accent);
-    color: #fff; border: 0; border-radius: 12px; padding: 16px; font-size: 16px; font-weight: 800;
-    cursor: pointer; margin-top: 4px; transition: .14s; box-shadow: 0 4px 14px rgba(65,201,180,.32); letter-spacing: .02em;
+  .col-img { padding: 14px 14px 12px; max-height: calc(100vh - 88px); overflow: auto; }
+  .col-img h2 { font-size: 13px; font-weight: 800; margin: 0 0 10px; letter-spacing: .06em; }
+  .rail-label {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    letter-spacing: .08em; margin: 0 0 8px 4px;
   }
-  .gen-btn:hover { background: var(--accent-d); box-shadow: 0 6px 18px rgba(65,201,180,.4); }
-  .gen-btn:active { transform: translateY(1px); }
-  .gen-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; transform: none; }
-  .copy-btn, .mini-btn {
-    background: #fff; border: 1px solid var(--line2); color: var(--text); border-radius: 999px;
-    padding: 10px 16px; cursor: pointer; font-size: 13px; font-weight: 600; transition: .14s;
+  .chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
-  .copy-btn:hover, .mini-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
-  .copy-btn.copied { border-color: var(--ok); color: var(--accent-ink); background: var(--accent-soft); }
-  .sec-btn {
-    width: 100%; background: #fff; color: var(--text); border: 1px solid var(--line2);
-    border-radius: 12px; padding: 14px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: .14s;
+  .chip {
+    min-height: var(--chip-h); min-width: 44px;
+    width: 100%;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line2);
+    background: #fff; color: var(--text);
+    font-size: 13px; font-weight: 700;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    line-height: 1.2;
   }
-  .sec-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
-  .hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.65; }
-  .field { margin-bottom: 14px; }
-  .field:last-child { margin-bottom: 0; }
-  .axis-group { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
-  .axis-group:last-child { margin-bottom: 0; }
-  .axis-label { flex: 0 0 64px; font-size: 11.5px; color: #45504e; padding-top: 8px; font-weight: 700; }
-  .angles { display: flex; flex-wrap: wrap; gap: 7px; flex: 1; }
-  .angle-chip { background: #fff; border: 1px solid var(--line2); color: #56615f; border-radius: 999px; padding: 6px 13px; font-size: 12px; cursor: pointer; transition: .14s; }
-  .angle-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-  .angle-chip.active { border-color: var(--accent); background: var(--accent); color: #fff; }
-  .status { display: none; border-radius: 12px; padding: 12px 14px; margin: 12px 0 0; font-size: 13.5px; line-height: 1.7; }
+  .chip:hover { border-color: var(--accent); }
+  .chip.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    box-shadow: 0 0 0 1px var(--accent) inset;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 13px; font-weight: 800; margin: 0 0 12px;
+    letter-spacing: .06em; color: var(--text);
+  }
+  .meta-row {
+    display: grid;
+    grid-template-columns: 4.5em 1fr;
+    gap: 6px 10px;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .meta-row .k { color: var(--muted); font-weight: 700; font-size: 12px; padding-top: 1px; }
+  .kikaku { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    display: inline-flex; align-items: center;
+    min-height: 28px; padding: 0 10px;
+    border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-ink);
+    font-size: 12px; font-weight: 700;
+  }
+  .sources {
+    margin: 8px 0 0; padding: 0; list-style: none;
+    font-size: 12.5px; color: var(--text); line-height: 1.65;
+  }
+  .sources li { margin: 0; }
+  .sources .sk { color: var(--muted); font-weight: 700; display: inline-block; width: 3.2em; }
+  .theme-head { font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 8px; }
+  .themes { display: flex; flex-direction: column; gap: 6px; }
+  .theme {
+    min-height: 44px; width: 100%;
+    text-align: left; padding: 8px 10px;
+    border-radius: 10px; border: 1px solid var(--line2);
+    background: #fff; cursor: pointer;
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; font-weight: 700; line-height: 1.45; color: var(--text);
+  }
+  .theme:hover { border-color: var(--accent); }
+  .theme .n {
+    flex: 0 0 1.5em; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px;
+  }
+  .theme .tx { flex: 1; min-width: 0; }
+
+
+  .draft-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .draft-head h2 { margin: 0; flex: 1; }
+  .btn {
+    min-height: 44px; min-width: 44px;
+    padding: 0 14px; border-radius: 10px;
+    border: 1px solid var(--line2); background: #fff; color: var(--text);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary {
+    background: var(--accent-d); color: #fff; border-color: var(--accent-d);
+  }
+  .btn.primary:hover { filter: brightness(1.08); color: #fff; }
+  .btn.primary:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  .btn.copied { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+
+  .dlist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .ditem {
+    min-height: 44px; width: 100%;
+    text-align: left; padding: 8px 12px;
+    border-radius: 10px; border: 1px solid var(--line2);
+    background: #fff; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .ditem.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .ditem .ttl { font-weight: 700; font-size: 13.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ditem .mark {
+    flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted);
+    border: 1px solid var(--line2); border-radius: 999px; padding: 2px 8px;
+  }
+  .ditem.on .mark { color: var(--accent-ink); border-color: var(--accent); }
+
+  .title-in {
+    width: 100%; min-height: 44px;
+    border: 1px solid var(--line2); border-radius: 10px;
+    padding: 8px 12px; font-size: 16px; font-weight: 700; color: var(--text);
+    margin-bottom: 10px; background: #fff;
+  }
+  .title-in:focus, textarea:focus, input:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .title-in[readonly] { background: #f7f8f8; font-weight: 700; }
+
+  .split {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  textarea.body {
+    width: 100%; min-height: 280px; resize: vertical;
+    border: 1px solid var(--line2); border-radius: 10px;
+    padding: 12px 14px; font-size: 15px; line-height: 1.85; color: var(--text);
+    background: #fff;
+  }
+  .preview {
+    min-height: 280px; max-height: 520px; overflow: auto;
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; background: var(--cream);
+  }
+  .md-body { font-size: 15px; line-height: 1.95; color: var(--text); }
+  .md-body h1 { font-size: 20px; font-weight: 800; margin: 0 0 14px; }
+  .md-body h2 { font-size: 16px; font-weight: 800; margin: 22px 0 10px; letter-spacing: 0; }
+  .md-body p { margin: 0 0 14px; }
+  .md-body ul { margin: 0 0 14px; padding-left: 1.2em; }
+  .md-body li { margin: 0 0 4px; }
+  .md-body strong { font-weight: 800; }
+  .empty { color: var(--muted); }
+
+  .prompt-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .prompt-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fafbfb; }
+  .prompt-card .ph {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  }
+  .prompt-card .ph span { font-weight: 800; font-size: 13px; }
+  .prompt-card pre {
+    margin: 0; white-space: pre-wrap; word-break: break-word;
+    font-family: inherit; font-size: 12.5px; line-height: 1.65;
+    color: var(--text); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; max-height: 140px; overflow: auto;
+  }
+  .img-note { margin: 10px 0 0; font-size: 12.5px; color: var(--text); }
+
+  details.conn {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 4px 18px 8px;
+  }
+  details.conn summary {
+    min-height: 44px; display: flex; align-items: center;
+    cursor: pointer; font-weight: 800; font-size: 13px; letter-spacing: .06em;
+    list-style: none;
+  }
+  details.conn summary::-webkit-details-marker { display: none; }
+  details.conn summary::after {
+    content: "開く"; margin-left: auto; font-weight: 700; color: var(--muted); font-size: 12px;
+  }
+  details.conn[open] summary::after { content: "閉じる"; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  input[type=url], input[type=password], input[type=text] {
+    width: 100%; min-height: 44px; border: 1px solid var(--line2);
+    border-radius: 10px; padding: 8px 12px; font-size: 16px; background: #fff; color: var(--text);
+  }
+  .hint { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+  .status { display: none; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 13px; }
   .status.show { display: block; }
-  .status.ok { background: var(--accent-soft); color: var(--accent-ink); border: 1px solid #b7ebe2; }
-  .status.warn { background: var(--warn-soft); color: #7a5e14; border: 1px solid #ead7a2; }
-  .status.err { background: var(--err-soft); color: #8a3333; border: 1px solid #efc4c4; }
-  .fallback { display: none; margin-top: 12px; }
+  .status.ok { background: var(--ok-soft); color: var(--accent-ink); border: 1px solid #b7ebe2; }
+  .status.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid #ead7a2; }
+  .status.err { background: var(--err-soft); color: var(--err); border: 1px solid #efc4c4; }
+  .fallback { display: none; margin-top: 8px; }
   .fallback.show { display: block; }
-  .fallback textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.6; background: #fbfcfc; }
-  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
-  .gate {
-    display: none; position: fixed; inset: 0; background: rgba(247,248,248,.92);
-    z-index: 20; align-items: center; justify-content: center; padding: 20px;
+  .fallback textarea { min-height: 100px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; width: 100%; border: 1px solid var(--line2); border-radius: 10px; padding: 10px; }
+
+  .foot { text-align: center; color: var(--muted); font-size: 12px; padding: 8px 16px 28px; }
+  .save-dot { font-size: 12px; color: var(--muted); min-height: 1.2em; margin: 6px 0 0; }
+
+  @media (max-width: 1024px) {
+    .desk { grid-template-columns: 200px minmax(0, 1fr); }
+    .col-img { position: static; max-height: none; grid-column: 1 / -1; }
   }
-  .gate.show { display: flex; }
-  .gate-card { width: 100%; max-width: 400px; }
-  .saved { color: var(--accent-ink); font-size: 12px; margin-top: 6px; min-height: 1.4em; }
+  @media (max-width: 860px) {
+    .desk { grid-template-columns: 1fr; padding: 12px 12px 72px; }
+    .rail, .col-img { position: static; max-height: none; }
+    .split { grid-template-columns: 1fr; }
+    .top-acc { max-width: 42%; }
+  }
 </style>
 </head>
 <body>
-<div id="gate" class="gate">
-  <div class="card gate-card">
-    <span class="label">このブラウザのゲート</span>
-    <input type="password" id="gateInput" placeholder="パスワード" autocomplete="off">
-    <button class="gen-btn" id="gateBtn" type="button">開く</button>
-    <div class="hint">接続で設定したゲートパスワードを入力（このタブの間だけ覚える）</div>
-    <div id="gateErr" class="status err"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="brand-mark">n</span>
+    <span class="brand-name">note机</span>
+    <span class="top-acc" id="topAcc">—</span>
   </div>
+</header>
+
+<div class="desk">
+  <aside class="rail" id="rail">
+    <div class="rail-label">アカウント</div>
+    <div class="chips" id="chips"></div>
+  </aside>
+
+  <main>
+    <section class="card" id="personaCard">
+      <h2>このアカウント</h2>
+      <div class="meta-row"><span class="k">表示名</span><span id="pName"></span></div>
+      <div class="meta-row"><span class="k">一人称</span><span id="pPronoun"></span></div>
+      <div class="meta-row"><span class="k">口調</span><span id="pVoice"></span></div>
+      <div class="meta-row"><span class="k">企画</span><div class="kikaku" id="pKikaku"></div></div>
+      <div class="meta-row"><span class="k">出所</span>
+        <ul class="sources" id="pSources"></ul>
+      </div>
+      <div class="theme-head">テーマ 10</div>
+      <div class="themes" id="pThemes"></div>
+    </section>
+
+    <section class="card">
+      <div class="draft-head">
+        <h2>下書き一覧</h2>
+        <button type="button" class="btn" id="addBtn">下書きを足す</button>
+        <button type="button" class="btn" id="copyBodyBtn">本文をコピー</button>
+      </div>
+      <div class="dlist" id="dlist"></div>
+      <input class="title-in" id="titleIn" placeholder="題" autocomplete="off">
+      <div class="split">
+        <textarea class="body" id="bodyIn" placeholder="本文" spellcheck="false"></textarea>
+        <div class="preview"><div class="md-body" id="preview"></div></div>
+      </div>
+      <div class="save-dot" id="saveDot"></div>
+    </section>
+
+    <details class="conn" id="conn">
+      <summary>接続</summary>
+      <div class="field">
+        <label for="webhook">送信先URL</label>
+        <input type="url" id="webhook" placeholder="https://" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="senderKey">送信キー（任意）</label>
+        <input type="password" id="senderKey" placeholder="任意" autocomplete="off">
+      </div>
+      <p class="hint">このブラウザにだけ保存。サーバーには置かない。</p>
+      <button type="button" class="btn primary" id="sendBtn" disabled>Grok Bot に作らせる</button>
+      <div id="status" class="status"></div>
+      <div id="fallback" class="fallback">
+        <textarea id="curlBox" readonly></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn" id="copyCurlBtn">curl をコピー</button>
+          <button type="button" class="btn" id="retryBtn">もう一度送る</button>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <aside class="col-img" id="imgCol">
+    <h2>画像の指示</h2>
+    <div class="prompt-grid">
+      <div class="prompt-card">
+        <div class="ph"><span>サムネ（言葉で振り切る）</span>
+          <button type="button" class="btn" data-copy="thumb">コピー</button></div>
+        <pre id="promptThumb"></pre>
+      </div>
+      <div class="prompt-card">
+        <div class="ph"><span>図解</span>
+          <button type="button" class="btn" data-copy="zukai">コピー</button></div>
+        <pre id="promptZukai"></pre>
+      </div>
+      <div class="prompt-card">
+        <div class="ph"><span>挿絵（絵で振り切る）</span>
+          <button type="button" class="btn" data-copy="illust">コピー</button></div>
+        <pre id="promptIllust"></pre>
+      </div>
+    </div>
+    <p class="img-note" id="imgNote"></p>
+  </aside>
 </div>
-
-<div class="wrap">
-  <div class="topbar">
-    <div class="topbar-inner">
-      <span class="brand-mark">n</span>
-      <span class="brand-name">note工場</span>
-      <span class="brand-tag">えらぶ → 送る → 下書き</span>
-    </div>
-  </div>
-  <h1>つくりたいnoteを<span class="dot">、</span>選ぶだけ。</h1>
-  <div class="sub">アカウントとテーマを選んで「作る」。下書きは Grok Bot の note に届く。投稿はしない。</div>
-
-  <div class="card">
-    <span class="label">接続</span>
-    <div class="field">
-      <span class="hint" style="margin:0 0 6px;display:block;">webhook URL（Grok Bot 定型「note工場ジョブ」から）</span>
-      <input type="url" id="webhook" placeholder="https://" autocomplete="off" spellcheck="false">
-    </div>
-    <div class="field">
-      <span class="hint" style="margin:0 0 6px;display:block;">送信キー（任意・Authorization / X-Webhook-Key）</span>
-      <input type="password" id="senderKey" placeholder="任意" autocomplete="off">
-    </div>
-    <div class="field">
-      <span class="hint" style="margin:0 0 6px;display:block;">このブラウザのゲートパスワード（任意・タブごとに一度）</span>
-      <input type="password" id="gatePass" placeholder="任意" autocomplete="off">
-    </div>
-    <div class="saved" id="savedHint">このブラウザにだけ保存。サーバーには置かない。</div>
-  </div>
-
-  <div class="card">
-    <span class="label">1. アカウント</span>
-    <div class="accounts" id="accounts"></div>
-  </div>
-
-  <div class="card">
-    <span class="label">2. モード</span>
-    <div class="seg" id="modeSeg">
-      <button type="button" data-v="plan">企画だけ</button>
-      <button type="button" data-v="full" class="active">企画→執筆</button>
-      <button type="button" data-v="review">レビューのみ</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <span class="label">3. テーマ</span>
-    <textarea id="theme" rows="3" placeholder="例：メガ割で月30万稼いだ話 / 2026年のAI副業トレンドまとめ"></textarea>
-    <div class="field" style="margin-top:14px;margin-bottom:0;">
-      <span class="label">今日の気分</span>
-      <input type="text" id="mood" placeholder="今日の気分" autocomplete="off">
-    </div>
-  </div>
-
-  <div class="card">
-    <span class="label">4. 種別</span>
-    <div class="seg" id="paidSeg">
-      <button type="button" data-v="0" class="active">無料</button>
-      <button type="button" data-v="1">有料</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <span class="label">5. 軸（任意）</span>
-    <div class="axis-group"><span class="axis-label">書き方</span><div class="angles" id="ax-angle"></div></div>
-    <div class="axis-group"><span class="axis-label">悩み</span><div class="angles" id="ax-need"></div></div>
-    <div class="axis-group"><span class="axis-label">フェーズ</span><div class="angles" id="ax-phase"></div></div>
-    <div class="axis-group"><span class="axis-label">読者</span><div class="angles" id="ax-reader"></div></div>
-  </div>
-
-  <button class="gen-btn" id="sendBtn" type="button" disabled>接続で webhook URL を入れて</button>
-  <button class="sec-btn" id="copyPromptBtn" type="button">プロンプトをコピー</button>
-  <div id="status" class="status"></div>
-  <div id="fallback" class="fallback">
-    <textarea id="curlBox" readonly></textarea>
-    <div class="actions">
-      <button class="copy-btn" id="copyCurlBtn" type="button">curl をコピー</button>
-      <button class="mini-btn" id="retryBtn" type="button">もう一度送る</button>
-      <button class="mini-btn" id="beaconBtn" type="button">ビーコンで送る</button>
-    </div>
-  </div>
-
-  <div class="foot">投稿はしない。下書きだけ。</div>
-</div>
-
+<footer class="foot">投稿しない</footer>
 <script>
 (function () {
+  const LS_DRAFTS = "nf_drafts_v1";
   const LS_WEBHOOK = "nf_webhook";
   const LS_KEY = "nf_sender_key";
-  const LS_GATE = "nf_gate_pass";
-  const SS_UNLOCK = "nf_gate_ok";
+  const LS_SLUG = "nf_slug";
 
-  const ACCOUNTS = [
-    ["kenta", "ケンタ"],
-    ["odorokiya", "驚き屋"],
-    ["matsutouya", "松任谷"],
-    ["paystruct", "Paystruct"],
-    ["ryu", "RYU"],
-    ["uranai", "まさと"],
-    ["satori", "さとり"],
-    ["masa", "MASA"],
-    ["marques", "マーケス"],
-    ["genta", "ゲンタ"],
-    ["kaede", "かえで"],
-    ["chatlady", "チャトレ"],
-    ["tetsu", "テツ"],
-    ["aruani", "アル兄"],
-    ["paris-linkedin", "LinkedIn"],
-    ["general", "汎用"]
-  ];
+  const ACCOUNTS = [{"slug":"kenta","name":"ケンタ","pronoun":"僕","voice":"体験談で数字を出し、デメリットを必ず書く。","kikaku":["Qoo10無在庫","体験談","デメリット必須"],"vocab":["Qoo10","無在庫","梱包しない","メガ割","仕入れ"],"scene":"段ボールのない地方の夜の部屋。テーブルにスマホの仕入れ画面だけが灯る。人の顔は出さない。","axis":"Qoo10無在庫","sub":"僕のQoo10無在庫","themes":["梱包しない副業に変えたら作業が月3時間になった話","せどりの段ボールをやめた夜に決めたこと","無在庫でも月100万円は無理、と先に書く理由","Qoo10を2アカウントにしたあと数字の見方が変わった","メガ割の月だけ伸びる構造を先に分解する","売れてから仕入れる、という順番に変えた話","地方の営業のあとでも回る仕入れ時間の取り方","BANを避けるために出品文から先に外したもの","在庫を持たない代わりに失うものを先に書く","LINEで仕組みだけ聞く人が最初に勘違いすること"]},{"slug":"odorokiya","name":"驚き屋","pronoun":"控えめ","voice":"カジュアルな煽り。めっちゃ／ヤバい。締めは軽いCTA。","kikaku":["AIスモビジ","海外ネタ","自動化"],"vocab":["スモビジ","あいく","自動化","ヤバい","寝ている間に"],"scene":"深夜のデスク。スマホとノートPCが小さな商売の下書きを進めている。実在人物写真は禁止。","axis":"AIスモビジ","sub":"AIスモビジの型","themes":["スキルを積む前に回せるAIの小さな商売","寝ている間に下書きが進む形の作り方","毎日2時間残る副業が消える理由","海外で先に広がっている自動化の型","無料AIだけで最初の一夜に置くこと","確認を外すと数字が崩れる話","人が判断だけ残す3ステップ","教材を買う前に型だけ置く","売上より残った時間で見る","スマホだけで回すスモビジの入口"]},{"slug":"matsutouya","name":"松任谷","pronoun":"自分","voice":"一人称は「自分」。僕は使わない。権利とストックから書く。","kikaku":["YouTube著作権","チャンネル売買","外注化"],"vocab":["著作権","チャンネル売買","外注化","ストック","許諾"],"scene":"複数モニターのYouTubeスタジオ。手前に権利書類の束。顔は出さないイラスト。","axis":"チャンネル資産","sub":"自分のチャンネル資産","themes":["AIで量産したチャンネルが資産にならない理由","再生数と売却値は別物、という分解","外注に渡す前に決める許諾の範囲","音源と顔出しの権利が口頭だと止まる話","ストックにするなら売却条件から逆算する","BGMがグレーなチャンネルが値が付かない理由","確認役が空欄のまま量産すると穴が残る","10チャンネル以上を残す側と捨てる側の分け方","AI台本でも引用の扱いを先に決める","売れる状態で作る、を先に置く週次"]},{"slug":"paystruct","name":"Paystruct","pronoun":"私たち","voice":"落ち着いた敬語。公式の声。黒字倒産を止めたい。","kikaku":["黒字倒産","先払い","建設DX"],"vocab":["黒字倒産","先払い","資金繰り","建設業","入金サイト"],"scene":"建設現場の事務所。見積と請求の紙と先払いの画面。実在人物写真は禁止。","axis":"資金繰り","sub":"私たちの資金繰り","themes":["売上はあるのに資金が先に尽きる黒字倒産の構造","入金サイトと支払サイトのズレが現場を止める","帳簿は黒字なのに支払い日の朝が苦しい理由","先払いで職人への支払いをつなぐ考え方","見積から請求までが分かれている会社の夜","ExcelとLINEに書類が散っている現場で先に揃えるもの","インボイスと電帳法を別ツールに足すコスト","請求作成が現場のあと深夜に残る会社の話","支払い日前に口座を見る回数を減らす運用","資金繰りの不安が現場判断を歪めるとき"]},{"slug":"ryu","name":"RYU","pronoun":"私","voice":"100万Pマイラー。修行より使い道を先に置く。","kikaku":["マイル修行","特典航空券","上級会員"],"vocab":["100万P","マイル","特典航空券","修行","SFC"],"scene":"空港の窓際。特典航空券の予約画面と家族のスーツケース。顔は描かない。","axis":"マイルの使い道","sub":"私のマイル使い道","themes":["100万Pマイラーが修行より先に決めた使い道","PPは増えても席は増えない、という分解","特典航空券の取り方を後回しにした年の話","家族の夏休みの席は修行カレンダーに出ない","誰とどの路線をどの季節に乗るか先に1枚落とす","SFCを取った翌年に使い道が空になる理由","修行便と取りたい便が同じ週に重なるとき","マイル残高が増えて見えるのに席が取れない逆転","上級会員はゴールではなく運用の前提","今シーズンの特典で取りたい路線を1本だけ決める"]},{"slug":"uranai","name":"まさと","pronoun":"僕","voice":"タロットを未来当てにせず、問いの名前にする。","kikaku":["AI占い","タロット鑑定","PDF鑑定書"],"vocab":["タロット","数秘術","四柱推命","鑑定","問い"],"scene":"夜の机。タロット一枚と手帳の一文。実在人物写真は禁止。","axis":"AI占い","sub":"僕のAI占い","themes":["夜中に引いたタロットが不安の名前になった話","当たるかどうかより問いを一文で書く","半信半疑のままスマホを開いた夜の話","数秘を性格診断で止めない読み方","四柱推命を今年のテーマの名前にする","AIの候補から背中が冷える一文だけ残す","PDF鑑定書を翌日の行動の名前にする","広く聞きすぎてどこにでも当てはまる返事になった夜","無名のざわつきより名前のついた不安の方が扱いやすい","運命が欲しい夜と、自分の言葉が欲しい夜"]},{"slug":"satori","name":"さとり","pronoun":"さとりです","voice":"口語の取材者。「なんです／ですよね」。自慢しない。","kikaku":["顔出しなし","HeyGen","AI教室"],"vocab":["ヘイジェン","顔出しなし","AI教室","アバター","台本"],"scene":"顔の出ない部屋。アバター動画のプレビューと台本。実在人物写真は禁止。","axis":"顔出しなし教室","sub":"顔出しなしの教室","themes":["顔を出さずにヘイジェンで教室を始めた理由","口元を映さない方が撮り直しに強い現場","完成動画を先に見せてから種明かしする順番","顔出しなしの手順で教室化している人がまだ少ない","台本・音声・アバター・編集の四段","毎週同じ型で出せるかどうかがチャンネルを残す","声の権利とアバターの寄せすぎを外す","会社のあと顔も声も出したくない人の入口","ツール名より先に相性を置く","一本目の型を残すことが登録ボタンより先"]},{"slug":"masa","name":"MASA","pronoun":"私","voice":"権威系。データと海外一次情報。権利の分岐から。","kikaku":["YouTube著作権","外注化","ストック"],"vocab":["著作権","三分岐","外注化","YouTube","一次ソース"],"scene":"書斎のホワイトボードに「使う／捨てる／渡す」の三つの枠。実在人物写真は禁止。","axis":"著作権の分岐","sub":"私の著作権分岐","themes":["YouTubeでAI生成物を出す前の著作権の三分岐","使う・捨てる・外注へ渡す、を先に紙に書く","学習元の議論と配布ファイルの権利は別の層","速さのあとに選別がないチャンネルが止まる","音楽・フォント・顔・声・写真は許諾が先","外注に渡すのはサムネの好みではなく素材の地図","一次ソースが公式か匿名まとかかを分ける","アドセンス単価に固定されないストックの見方","声のクローン元が曖昧な素材を捨てる基準","伸びる型の話の前にチャンネルが止まる側の話"]},{"slug":"marques","name":"マーケス","pronoun":"わたくし","voice":"高貴な敬語。でございます。売り物の骨格が先。","kikaku":["AIマネタイズ","売り物の骨格","オプチャ"],"vocab":["伯爵","売り物の骨格","マネタイズ","オプチャ","品格"],"scene":"静かな書斎。羊皮紙に商品定義の四点。伯爵の世界。顔の実在写真は禁止。","axis":"売り物の骨格","sub":"わたくしの売り物骨格","themes":["AIで稼ぐ前に整える売り物の骨格","道具の名前だけが先行して商品が空白の夜","何を売り何を売らないかを先に宣言する","価格と対象顧客の一文に落ちる品格のある欲","オープンチャットを稽古の場として設計する","誰のどの痛みをどの成果物でいくらで引き受けるか","着地が教材とコミュニティと案件で三つ同時だと選べない","必ず稼げるという確約は使わない","再現の条件とやらないことを並べる","道具を追う夜を一度だけ商品定義の夜に変える"]},{"slug":"genta","name":"ゲンタ","pronoun":"俺","voice":"俺。ですますに言い切りを混ぜる。淡々と、煽らない。","kikaku":["底辺AI副業","朝1時間","note実録"],"vocab":["朝1時間","所持金1,200円","note","公園","300円"],"scene":"朝の公園のベンチ。安いスマホとnoteの下書き。実在人物写真は禁止。","axis":"朝1時間のnote","sub":"俺の朝1時間","themes":["公園で寝ていた俺が朝1時間のnoteで300円を見た日","所持金1200円の朝に残せる作業は1個だけ","探すのをやめて1個だけ毎日やれと言われた夜","90日目の300円は生活を変える額ではなかった","日雇いの合間に朝1時間だけ同じ作業を続けた","新しい稼ぎ方の記事を開いたあと画面を閉じる","AIには骨だけ出させて数字は俺が入れる","メニューを増やしたくなる夜にやらないこと","顔出しも自己紹介も朝の枠に入れない","家賃が払える部屋へ戻ったあとも朝の単位は1時間"]},{"slug":"kaede","name":"かえで","pronoun":"私","voice":"余白多め。匂わせで止める。会う誘いと場所は書かない。","kikaku":["裏アカ日常","夜の本音","距離の線"],"vocab":["裏アカ","匂わせ","既読","夜の本音","余白"],"scene":"暗い部屋で画面だけが明るい。麦茶。顔も名前も出さない。","axis":"夜の本音","sub":"私の夜の本音","themes":["名前も顔も出さない私が夜だけ本音を少し書く理由","匂わせで止めるのは距離を守る線","会おうという一文を本文に置かない","既読が一つ付いたまま朝になった夜","追いかける文を足すと自分が薄くなる","朝は光の向きや冷えた麦茶に戻す","場所が特定される言い方を本文から外す","届いてほしい気持ちと届きすぎてほしくない気持ち","余白の多い日常の切れ端の書き方","時間帯で温度を変える守り方"]},{"slug":"chatlady","name":"チャトレ","pronoun":"私","voice":"事務所運営の視点。募集文句ではなく待機と初回。","kikaku":["チャトレ事務所","待機設計","リモ活"],"vocab":["チャトレ","待機","事務所","リモ活","ストチャ"],"scene":"夜の待機画面が並ぶオペ席。数字の保証は描かない。実在人物写真は禁止。","axis":"事務所の運用","sub":"私の事務所運用","themes":["個人で続けるチャットレディが事務所を見るときに先に聞くこと","月収より先に待機の作り方を聞く","初回メッセージの型が定型のままだと会話が終わる","トラブルの翌日に誰が残るかを文章で持っているか","空洞の待機は才能不足ではなく回し方の不在","ストチャで休憩の入れ方を誤ると翌日の声が削れる","チャトレとメルレは最初の一言が弱いと離脱する","リモ活でその日の売上だけを追う指示は出さない","成功談だけの案内は夜の手順を持っていないことが多い","個人のまま続けるなら待機と初回とトラブルを紙に残す"]},{"slug":"tetsu","name":"テツ","pronoun":"自分","voice":"気さくな話し言葉。ので／けどでつなぐ。PRは文で明示。","kikaku":["損切り","CANDLE SMART","退場しないFX"],"vocab":["損切り","CANDLE SMART","退場しない","ローソク足","判断基準"],"scene":"ローソク足のチャートと、先に書かれた損切りの線。実在人物写真は禁止。","axis":"損切りの規律","sub":"自分の損切り","themes":["手法を渡り歩いた末に残ったのは損切りだった","切る位置だけが毎回あとからになる夜","知識不足ではなく基準の不在が遅さの正体","エントリーの言い訳が減るのは切る位置を先に書いたとき","ローソク足だけで完結する型は見ないものを決める側","一人で規律を守るための外側としてのコミュニティ","勝ち確の話ではなく退場しないための規律","新しいインジケーターを足すたびに切る理由が消える","過去の話は将来を保証しない、と先に書く","説明会の前に自分の切る位置を一文で書く"]},{"slug":"aruani","name":"アル兄","pronoun":"僕","voice":"Cubaseの現場。チャートではなく録りの設定。","kikaku":["Cubase","ボーカル録り","DAW設定"],"vocab":["Cubase","ボーカル録り","監視","テイク","レイテンシー"],"scene":"Cubaseのトラックレーン。ヘッドホンとマイク。実在人物写真は禁止。","axis":"ボーカル録り","sub":"僕のボーカル録り","themes":["Cubaseでボーカルを撮った夜に先に直した三つの設定","入力監視を録音の前に固定する","聞こえる声が一つだけになる状態を先に作る","テイクを上書きせずレーンに残す","バッファを録音中だけ小さくして編集で戻す","パンチインは歌詞の頭に切れ目を来させない","オケが大きすぎると翌朝の声が削れる","録りの夜は遅れと音量だけを見る","プラグインを足す前に監視とテイクと返りを同じ順で確認する","チャートの数字ではなく録りの手順だけを残す"]},{"slug":"paris-linkedin","name":"LinkedIn","pronoun":"私","voice":"ですます。煽らない実務。本名で自動化の境界を書く。","kikaku":["AI導入","実務自動化","境界の文章化"],"vocab":["AIエージェント","議事録","自動化","境界","確認"],"scene":"静かなオフィス。議事録とチェックリスト。実在人物写真は禁止。","axis":"実務の自動化","sub":"私の実務自動化","themes":["議事録を手で直していた工程をエージェントに渡すまでに決めたこと","ツール名より先に切った作業の境界","繰り返しの工程が見えないまま画面だけが増える","公開前と対外送信の直前だけ人の確認を残す","うまくやってと渡すと確認時間が元より長くなる","入力の場所と使ってよい資料と出力形式をこの順で書く","数字と固有名詞と約束の日付は原文と突き合わせる","判断が割れる見積もりは今も人が見る","白紙から書く時間より境界どおりかを見る時間へ寄せる","小さな事業で外注を増やさずに回す設計の起点"]}];
+  const DRAFTS = {"kenta": {"title": "「梱包しない副業」に変えたら作業が月3時間になった話", "md": "# 「梱包しない副業」に変えたら作業が月3時間になった話\n\naccount: kenta\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n副業の売上は出ているのに、夜の梱包が終わらず本業の朝まで残る状態が続いていませんか？\n\n僕は34歳で地方の営業年収350万円のままブログとYouTubeとせどりを順に試して、いまはQoo10の無在庫物販を2アカウントで回しています。\n\nこの記事では在庫を抱えて梱包していた頃と売れてから仕入れる今の作業時間を、数字のまま書きます。\n\n月3時間から4時間で回るというのは宣伝ではなく、売れたときに仕入れボタンを押す回数の話です。\n\n## ブログ半年で5000円、動画8分に8時間かかった\n\n最初に手を出したのは芸能寄りのブログで、半年書いて収益は**5000円**でした。\n\n次にゆっくり実況のYouTubeへ移ると8分の動画に8時間かかり、3ヶ月で登録者は100人前後のままです。\n\n時間を足しても生活が楽にならない感覚が残ったので、物販へ切り替えました。\n\n## せどり月8万円は梱包時間との交換だった\n\nリサイクルショップで仕入れてメルカリとAmazonで売るせどりは、初めて**月8万円**まで行った形です。\n\nそのかわり家が段ボールだらけになり深夜まで梱包して、在庫の置き場と作業時間が生活を食う形でした。\n\n儲かってはいたのに作業が増えるほど家が苦しくなるので、続ける気にはなれませんでした。\n\n## 売れてから仕入れる形に変えた\n\n無在庫の話を聞いて、出品は先に出しておき注文が入ってから仕入れて届ける形に変えています。\n\nQoo10を2アカウントで回して平常時は1アカウントで月6万円から8万円、メガ割の月は30万円から40万円まで伸びます。\n\n作業は売れたときにポチるだけなので、**月3時間から4時間**です。\n\n仕入れは売れてからクレジットカード決済になるので、僕の場合は年12万マイルが残り家族の国内線に足りる計算でした。\n\n## 無在庫でも月100万円は無理\n\n先に書いておくと**月100万円は無理**で、利益率は低く最初の1ヶ月から2ヶ月は結果が出にくくプラットフォーム依存も残ります。\n\n本業のあとに梱包したくない人には、今の形のほうが合っていました。\n\n梱包の夜を終わらせたい人は、仕組みの話だけでも聞いてください。\n\n無在庫物販に興味がある方は、気軽にLINEで話を聞かせてください。\n\n興味がある方は**完全ZOOMサポート**の対象です。\n\nLINE登録してくれた方には、追加でこちらをプレゼントします。\n\n- 売れる商品リスト50選\n- 禁止ワードとBAN回避チェックシート\n- 確定申告と節税テンプレート\n- ケンタ実践中の簡単AIアフィリエイトマニュアル\n\n**登録は1分で完了です。**\n\nhttps://lin.ee/RMLH9xk\n"}, "odorokiya": {"title": "スキルを積む前に回せる「AIの小さな商売」が海外で先に広がっている", "md": "# スキルを積む前に回せる「AIの小さな商売」が海外で先に広がっている\n\naccount: odorokiya\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n本業が終わったあと副業の作業が残っていて、寝る時間が削られていませんか？\n\nAIを使った小さな商売は海外ではすでに、人が毎日張り付かなくても回る形で広がり始めています。\n\n発信はあいくで、AIとスモビジの組み合わせをXでシェアしている側です。\n\nスマホと無料で触れるAIだけで、最初の一歩を小さく置けます。\n\n## 毎日の作業が残る副業は続かない\n\nブログも動画も物販も、手が止まると売上も止まる形だと**続けるほど生活が削られます**。\n\n海外で先に広がっているのは、AIに下処理を渡して人が判断だけ残す小さな商売の形です。\n\n特別な資格を何年も積んでから始める、という順番ではないところがポイントでした。\n\n夜に2時間を確保する前提の副業は、本業が伸びた週にそのまま消える形でした。\n\n## 人が張り付く仕事をAIへ渡す\n\nやることは大きく3つあり、需要がある題材を拾ってAIで下書きや画像や投稿文を作り、人が最終確認して出します。\n\n最初は無料枠のAIとスマホだけで足りて、売れてから有料枠や外注を足せばよいという順です。\n\n**寝ている間に下書きが進んでいる**状態を先に作ると、夜の作業が確認して出すだけに縮みます。\n\nスキルを何年も積んでから型を探す、という順番だと型に入る前に時間切れです。\n\n## 最初の一夜で置くのは題材の絞り方\n\n無料で触れるAIに今週の需要がありそうな題材を出させて、人が3つに絞って1つだけ下書きを作らせてください。\n\n数字と固有名だけ人が直して出すと、夜に残るのは確認の時間です。\n\n3日続けるとどこで人が必要かが自分の時間の減り方で見えるので、教材を買う前に型だけ先に置けます。\n\nここがヤバいほど楽に見える一方で、確認を外すと数字のミスと薄い文が残ったままです。\n\n## 分かれ目は売上ではなく残った時間\n\n売上の自慢ではなく週に何時間残るかで見ると、**毎日2時間を削れるかどうか**が分かれ目になります。\n\nめっちゃ楽に見える週ほど確認をゼロにしたくなりますが、最初は人が最後に触る前提が安全です。\n\n本業のあと残った時間だけで回したい人には、型を先に置く順番が合っていました。\n\n小さな商売の型だけ先に置いて、今夜は題材を1つAIに投げてみてください。\n\n続きが気になった人は、**ブクマしてプロフィールの案内**から見てみてください。\n"}, "matsutouya": {"title": "AIで量産したチャンネルが「資産」にならない理由を分解する", "md": "# AIで量産したチャンネルが「資産」にならない理由を分解する\n\naccount: matsutouya\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\nAIで動画を量産できるようになったのに、売れないうえ外注もできない状態になっていませんか？\n\n自分は10チャンネル以上を運営して年商は3億円の規模まで来ており、著作権と外注化の設計を先に置く側で見ています。\n\nこの記事で書くのは量産の速さではなく、チャンネルがストックになる条件の構造です。\n\n音源と素材と顔出しの権利が曖昧なままだと、再生が伸びても**売却も外注も止まります**。\n\n## 再生数とチャンネルの資産価値は別物\n\n再生が伸びることは嬉しい一方で、買い手と外注先が見るのは権利がきれいかどうかです。\n\nBGMがグレーで顔出しの契約が口頭だけで、サムネ素材の出典が残っていないチャンネルは在庫としては動きません。\n\n自分が見てきた範囲では**権利の記録が残っていないチャンネル**ほど、数字が良くても値が付きませんでした。\n\n再生のグラフだけを週次で追う運用だと、権利の穴は公開から何ヶ月もあとで表面化します。\n\n数字が良い週ほど権利の確認が後ろへ寄るので、公開前に出典を1行残す運用です。\n\n## 外注化の前に渡せる範囲を決める\n\n外注に脚本と編集を渡すとき、使ってよい音源と使ってはいけない素材が口頭だと事故が起きたあとで止まります。\n\n先に許諾の範囲とファイルの置き場と使ってよいもののリストを渡すと、**作業は増えてもチャンネルは止まりません**。\n\nAIで台本を書く場合も同じで、学習元の文章をそのまま出していないか引用の扱いは誰が確認するかを先に決めます。\n\n確認役が空欄のままだと、量産の速度が上がるほど修正の範囲が後ろに溜まる形でした。\n\n## 記録が残らないと売却の席に並べない\n\nチャンネルの売買では、使用音源の一覧と出演者の同意と収益の出し方が一式で求められます。\n\nAIで増やした本数だけが先に立つと、買い手は権利の穴を値引きの材料にします。\n\n自分は本数を増やす週より、許諾のファイルを同じ週に残す運用のほうが後から楽でした。\n\n## ストックにするなら売却条件から逆算する\n\nチャンネル売買の場では再生数より、収益の出し方と権利の整理と運営の引き継ぎが先に見られます。\n\n自分は**売れる状態で作る**を先に置くと、残すチャンネルと捨てるチャンネルの判断が速くなりました。\n\n量産のボタンを押す前に、音源と素材と出演の権利を1枚の表に落とすところから始めてください。\n"}, "paystruct": {"title": "建設業で売上はあるのに資金が先に尽きる「黒字倒産」の構造", "md": "# 建設業で売上はあるのに資金が先に尽きる「黒字倒産」の構造\n\naccount: paystruct\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n工事の売上は立っているのに、職人への支払い日が先に来て口座が空になる夜が続いていませんか？\n\nPaystruct公式noteで、資金繰りまわりを担当している者です。\n\n弊社は建設業向けに見積から請求と先払いまでを1つのサービスで提供しており、黒字なのに資金が尽きる構造と入金を待たずに手元をつなぐ考え方を書きます。\n\n私たちが見てきた現場では、売上の不足ではなく**入金サイトと支払サイトのズレ**が原因になることがほとんどです。\n\n## 売上と現金は同じ日に動かない\n\n建設業では完成と請求のあとに入金が遅く、材料と職人への支払いは先に来ます。\n\n帳簿上は利益が出ていても、その月の口座が持たないと現場は止まります。\n\n弊社が日々うかがう範囲でも、**黒字なのに資金繰りで眠れない**という声は繰り返し届く形でした。\n\n売上の数字だけを追う月は、支払い日の朝に口座を見てから職人へ連絡する順番になりがちです。\n\n## 先払いで支払サイトのズレを埋める\n\nPayStructには先払いの機能があり、利用は申込から2営業日から3営業日後から動きます。\n\n入金を待つ間に職人へ払う分を先につなぐと、現場を止めずに次の工事へ入れます。\n\n初期費用は税別10万円で月額は1ユーザー税別6000円、2ユーザーからで年間縛りはなく最大2ヶ月無料です。\n\n見積から受発注と検収と請求まで1つのサービスに載せると、**書類の作り直しと入金の追いも減ります**。\n\nインボイス制度と電子帳簿保存法には標準対応で、法改正のたびに別ツールを足す費用は出ません。\n\n事務がExcelとフォルダとLINEに分かれている会社ほど、請求の作成が現場のあとに残りやすい、というのが弊社の見立てです。\n\n## 導入後によくいただく声\n\n特定の1社の数字ではなく、業務として日々うかがう中で繰り返し聞こえてくる声です。\n\n社員数が40人以下の内装やリフォームの事業者からは、請求の作成が現場のあと深夜に残っていたという話をよく聞きます。\n\nご導入後は請求のタイミングと先払いの判断が画面上で揃い、**支払い日の前に口座を見る回数が減った**という感想が続きます。\n\nこれは効果を保証する数字ではなく、特定の1社の声でもありません。\n\n資金繰りの不安が現場の判断を歪めていると感じる方は、公式サイトから資料請求かデモをお申し込みください。\n\nhttps://paystruct.com/\n\n資料のご請求は、弊社サイトのフォームから受け付けております。\n"}, "ryu": {"title": "100万Pマイラーの私が「修行」より先に決めた使い道", "md": "# 100万Pマイラーの私が「修行」より先に決めた使い道\n\naccount: ryu\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\nステータスを取りに飛ぶ予定は立っているのに、貯まったマイルの行き先が空のままという状態になっていませんか？\n\n私は100万Pマイラーとして、上級会員の修行とマイルの消化を分けて見る側にいます。\n\nこの記事では修行の便を増やす前に、使い道の設計を先に置く理由を書きます。\n\nPPを取りに行った年ほど、**特典航空券の取り方を後回しにした人**が残りやすいというのが私の見立てです。\n\n## 修行で増えるのはPPであって席ではない\n\nANAの上級会員を目指す修行もJALの上級会員を目指す修行も、その年に積むのは**プレミアムポイントの側**です。\n\nマイル残高が増えて見える一方で、家族の夏休みの席は別ルールで動きます。\n\n修行カレンダーだけが埋まって、**特典の予約開始日に取る準備が無い**とステータスだけが残ります。\n\nPPの表は自分の搭乗で埋まりますが、夏休みに動かしたいのは同行者の日程です。\n\n## 使い道を先に言語化すると便の選び方が変わる\n\n国内の家族旅行なのか国際線の乗継なのか、週末の日帰りなのかで取るべき便とカードの載せ方が変わります。\n\n私は先に「誰とどの路線をどの季節に乗るか」を1枚に落とすと、修行の便が消化の邪魔をしにくくなりました。\n\n使い道が空のままPPだけを積むと、年末にマイルは残って席は取れないという逆転が起きます。\n\n取りたい路線の予約開始日を先にカレンダーへ置くと、その前後だけ修行便を空ける判断ができます。\n\n## 家族の席はPPの表に出てこない\n\n修行の表は一人分の搭乗で足りますが、特典で動かしたい人数は家族の人数です。\n\n特典座席の枠は路線と季節で偏るので、PPを積む便と取りたい便が同じ週に重なると片方を捨てることになります。\n\n取りたい席の日程が固まった月だけ修行量を落とすと、ステータスの年と旅行の年が食い違いにくくなりました。\n\n## 上級会員はゴールではなく運用の前提\n\nSFCやJGCは一度取ると維持の考え方に切り替わり、毎年の修行量は初年度ほど要らなくなります。\n\nここをゴールにしてしまうと取った翌年に使い道が無くて、カードと年会費だけが残ることがあります。\n\n私が先に置くのは**マイルを席に変える手順**で、修行はその手順を止めない範囲に収めるという順です。\n\n便名を増やす前に、今シーズンの特典で取りたい路線を1本だけ決めてください。\n"}, "uranai": {"title": "夜中に引いたタロットが「不安の名前」になった話", "md": "# 夜中に引いたタロットが「不安の名前」になった話\n\naccount: uranai\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n仕事も人間関係も表面では回っているのに、胸の奥だけがざわついて夜が長いということはありませんか。\n\n僕はまさとといって、タロットと数秘術と四柱推命をAIと組み合わせて鑑定の言葉にする仕事をしています。\n\nこの記事ではカードを未来当てとしてではなく、自分でも言えなかった問いを取り出す道具として使った夜の話を書きます。\n\n占いを信じ切っている人より半信半疑のままスマホを開いた人の方が、その夜の感触は近いはずです。\n\n## 当たるかどうかより、問いが先に立つ\n\n最初に崩れたのはうまくいくかどうかを広く聞きすぎて、どの札を立てても返事がどこにでも当てはめられる状態になったことでした。\n\n仕事なのかお金なのか人なのかという層に割るまでは、絵柄の美しさだけが残って自分の夜には届きませんでした。\n\nAIに下書きを出させる前に、**自分の問いを一文で書けるまで手を止めます**。\n\n問いが立つとタロットの絵は答えではなく、その一文から欠けている名詞を指差すように見えてきます。\n\n夜中に引く行為そのものより引く前の一文の方が、鑑定の精度を決めていたのだと後から分かりました。\n\n## 数秘術は性格診断ではなく、反復の地図になる\n\n数秘は生年月日から数字を出すので当たった感じがしやすい一方、性格のラベルで思考が止まりやすい道具でもあります。\n\n僕が使っているのは同じ数字が人間関係で出やすいのかお金の使い方で出やすいのか、という反復の場所を探す読みです。\n\n四柱推命も日柱の強弱を並べるためではなく、今年のテーマが仕事の拡大なのか守りの整理なのかを言葉にする用途に寄せています。\n\nAIは候補の文章を速く出しますが、採用するのは読んで背中が冷える一文だけにしています。\n\n冷えない文章は誰にでも配れる綺麗さがあるだけで、**その人の夜には届かない**のです。\n\n## 鑑定書は翌日に試せる行動の名前になる\n\nPDFの鑑定書を渡すときも当たり外れの宣言ではなく、翌日に一つだけ試せる行動の名前を残すようにしています。\n\n返信を待つ形ではなく、自分から締切を一文で伝える形へ動詞が見えるように落とします。\n\n半信半疑のままで構わなくて、**名前がついた不安は無名のざわつきより扱いやすい**のが僕の現場です。\n\n夜中にカードを開く人は運命が欲しいというより、自分の言葉が欲しいことが多いと感じています。\n\nその言葉が欲しい人は、問いを一文にしてから鑑定の扉を叩いてみてください。\n"}, "satori": {"title": "顔を出さずに「ヘイジェン」で教室を始めた理由", "md": "# 顔を出さずに「ヘイジェン」で教室を始めた理由\n\naccount: satori\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n会社のあとで動画を作りたいのに顔も声も出したくなくて、そこで止まっている人は多いですよね。\n\n顔出しなしの量産を会社員と主婦の目線で解説しているさとりです。\n\nこの記事では近所の人がヘイジェンのアバターで動画を回していた現場を見て、教室の中身をどこから話すかを決めます。\n\n再生回数の自慢ではなく、顔を出さないまま手順が残るかどうかの話なんです。\n\n## 顔を出さない方が、量産の手順は残る\n\n取材でいちばん効いたのは、**口元を映さない方が撮り直しに強い**という現場の細部でした。\n\n完成した動画を先に見せてもらってから種明かしに入る順番が、教室の骨格になっています。\n\nヘイジェンのアバターファイブに声を載せてチャットGPTで台本を割る流れは、派手さより再現の方が大事なんです。\n\nすでにAI動画を触っている人は多くて、**顔を出さない手順で教室化している人はまだ少ない**ですよね。\n\n詳しい人ほどチャンスで、あなたの知識の方が手前にあるかもしれません。\n\n## 相性が先で、ツール名は後からついてくる\n\n理由のいちばん目は相性で、顔と声を商品にしたくない人とエーアイアバターは相性がいいんです。\n\n二番目は本質で一本の中身より毎週同じ型で出せるかどうかが、チャンネルを残します。\n\n三番目は今の隙間でブイゼロやボルトで画面を作りボイスクローンで声を固定する組み合わせが、まだ説明が散らばっているんです。\n\nステップは台本・音声・アバター・編集の四段にして、記号を増やさず息継ぎの位置だけを先に決めています。\n\nメリットは顔出しなしと型の再利用と、夜の作業が録画待ちに変わることの三つです。\n\n注意点も三つで声の権利とアバターの見た目の寄せすぎと数字の盛りすぎを外すと、教室は冷めてしまいます。\n\n## 教室の出口は次の一本の台本だけ\n\n顔を出さずに一本目の型を残すことが、登録ボタンより先に来るはずです。\n\nさとりの世界一やさしいAI教室では自慢の売上ではなく、近所で見た手順を噛み砕いて返していきます。\n\n顔出しなしの教室はツールの名前を増やす話ではなく、毎週同じ順で出る型を残す話なんです。\n\nコメントに「教室」と書いてくれたら、次に解説するツールの順番をそちらに寄せたいんです。\n\n顔を出さずに始めたい人は、**完成イメージを先に置いてから台本の一文目を書いてみてください**。\n"}, "masa": {"title": "YouTubeでAI生成物を出す前に見る「著作権」の三分岐", "md": "# YouTubeでAI生成物を出す前に見る「著作権」の三分岐\n\naccount: masa\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\nAIで台本と素材が速くなったあとに詰まるのは、再生の技術ではなく権利の分岐ではありませんか。\n\n私はYouTube研究家のMASAで年商3億・10チャンネル以上を運営してきた立場から、YouTubeとAIと著作権とストックビジネスをデータと海外一次情報の読み方で整理しています。\n\nこの記事では生成物を動画に載せる前の使う・捨てる・外注へ渡すという三分岐が、本題です。\n\n伸びる型の話は次に回して、先にチャンネルが止まる側の話です。\n\n## 使う分岐は学習元ではなく出力の権利で決める\n\n台本をChatGPTに出させること自体より、その文を画面に載せるときの権利の所在がチャンネル運営では先に来ます。\n\n海外の実務家が繰り返し書くのは学習に使ったデータセットの議論と自分のチャンネルが配布しているファイルの権利が、別の層だという整理です。\n\n**画面に残るファイルの権利を自分の側で説明できるか**が、使う分岐の通過条件です。\n\n音楽・フォント・顔・声・写真は生成の速さより、許諾の有無が先に立ちます。\n\n一次ソースが公式発表か専門家の実名投稿か匿名のまとめかを分けないと、研究家の考察は噂です。\n\n## 捨てる分岐は速さで増えた素材の選別になる\n\nAIは候補を増やす装置なので、採用しないものを捨てる速度が編集の品質を決めます。\n\n10チャンネル以上を回すときは自分が映らない素材ほど、権利の説明文を残してから外注に渡すのが安全です。\n\n捨てる基準は好みではなく出典が追えないもの・声のクローン元が曖昧なもの・ロゴが消せていないものです。\n\nアドセンスだけに寄せると単価の設計が平台の報酬表に固定されるので、アフィリエイトや教材のストックと権利処理のコストを同じ台帳で見ます。\n\nここは煽りではなく、**止まったチャンネルの共通点は速さのあとの選別がないこと**です。\n\n## 外注に渡す分岐は指示書より権利の地図が先になる\n\n外注化で先に渡すのはサムネの好みではなく、**使ってよい素材と捨てる素材の地図**です。\n\n地図がないと速い外注ほど、権利の穴を量産します。\n\n私は実績の数字をここで積み上げませんが、運営の型として分岐を先に書く方があとから伸びる型を載せやすいのです。\n\nAIで動画を速くしたい人はまず三分岐を紙に書いてから、プロンプトを開いてください。\n\nXのaimasatubeでは海外の一次ソースを引いた考察を、短く返しています。\n"}, "marques": {"title": "AIで稼ぐ前に整えるべきは「売り物の骨格」でございます", "md": "# AIで稼ぐ前に整えるべきは「売り物の骨格」でございます\n\naccount: marques\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n深夜のタイムラインで道具の名前だけが先行し、何を売るのかが空白のまま走り出しておられる方は少なくありません。\n\nわたくしはマーケスと申しますので、AIとお金の話を煽りではなく骨格からお伝えする伯爵としてこちらに文章を置いております。\n\n本稿ではオープンチャットとXを行き来する世界のうち、まず売り物の輪郭を言語化する方法だけを残します。\n\n占いの話ではなく稼ぐ速さの話でもなく、何が商品なのかを先に決める話でございます。\n\n## 道具が増えるほど商品の輪郭は薄くなる\n\n新しいモデルが出るたびに口座を開きたくなる気持ちは理解いたしますが、道具は手段であり手段の収集は商品の不在を隠す作業になりがちでございます。\n\n高貴さとは語彙の飾りではなく、**何を売り何を売らないかを先に宣言できること**だと考えております。\n\n欲望だけを立てる文章はわたくしの庭では使いません。\n\n欲は否定いたしませんが、品格のある欲は価格と対象顧客の一文に落ちます。\n\nオープンチャットは雑談の場ではなく、同じ骨格を反復して磨く場所として設計するのがわたくしの方針でございます。\n\nXを合図にしオープンチャットを稽古にし、ホームページは着地先として構築中という三段にしております。\n\n## マネタイズの順番は集客より先に在庫の定義である\n\n在庫と申しているのは物ではなく、何度同じ説明をしても壊れない商品定義でございます。\n\n誰のどの痛みをどの成果物でいくらで引き受けるのかを四点で書けないうちに広告を打つのは、城の図面なしに石を積むのと同じでございます。\n\nAIは下書きを速くいたしますが、採用の基準が無いと速い分だけ輪郭がにじみます。\n\n**価格を先に仮置きし対象を一人に絞る**のが、骨格の最小単位でございます。\n\n教材かコミュニティか案件かの着地はこれから確定いたします。\n\n確定前に言えるのは着地が三つ同時だと読者はどれも選べないという事実だけでございます。\n\n## 品格のある稼ぎ方は約束の範囲を狭く取る\n\n必ず稼げるという確約は貴族の言葉ではありませんので、再現の条件とやらないことを並べる方が信用は残ります。\n\nわたくしが繰り返し申し上げるのは、**AIで楽をする前に売り物の骨格を紙に残せ**、ということでございます。\n\n道具の名前を追う夜を一度だけ、商品定義の夜に変えてみてくださいませ。\n\n輪郭が見えた方はオープンチャットで同じ一文を反復するところから、始めれば充分でございます。\n"}, "genta": {"title": "公園で寝ていた俺が朝1時間のnoteで300円を見た日", "md": "# 公園で寝ていた俺が朝1時間のnoteで300円を見た日\n\naccount: genta\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n副業の記事を開くたびに、機材も貯金も前提に書かれていて、自分の朝には置けないと感じたことはありませんか？\n\n俺は30歳で物販を失敗して借金を抱え、家賃を3ヶ月滞納して家を失いました。\n\n所持金は1,200円のまま、ネットカフェと公園を往復する日が続いていました。\n\nこの記事では、日雇いの合間に朝1時間だけnoteとAIを触った90日と、その先に部屋へ戻るまでの作業の形を書きます。\n\n90日目の初売上は300円で、金額より先に「口座に数字が戻ってきた」ことが残りました。\n\n## 現場で言われた1個だけ毎日やれ\n\n日雇い現場のおっちゃんに「探すのをやめて、1個だけ毎日やれ」と言われて、その夜は腹が立ちました。\n\n新しい稼ぎ方を週ごとに試しては、どれも中途半端で終わっていたからです。\n\n翌朝、公園のベンチでスマホを開いて、やることをnoteの下書き1本に決めました。\n\nAIには文章の骨だけ出させて、体験の順番と数字は俺が入れる分担に固定しています。\n\n顔出しも長い自己紹介も朝の枠には入れず、その日の空腹と時間制限だけを書いています。\n\n**探すのを止めた朝から、1時間が初めて同じ作業のまま続きました。**\n\nメニューは増やさない。\n\nそれが、所持金1,200円の朝に残せる唯一の形でした。\n\n## 90日目に口座へ入った300円\n\n最初の1ヶ月は公開しても反応は薄く、既読も売上もゼロに近い日でした。\n\nそれでも朝のメニューは変えず、所持金1,200円の夜と現場のあとの空腹だけを置いています。\n\n90日目に300円が入って、画面の数字は小さいのに、公園で寝ていた頃の俺には「自分の文で金が動いた」が先に残りました。\n\n生活はまだ公園と現場の往復で、300円では家賃も食事の全部も戻りません。\n\nそこから同じ朝1時間を重ねて、半年後に月10万円まで積み上がりました。\n\n家賃を払えるアパートへ戻ったあとも、朝に触るものはnoteの下書きと、骨を出させるAIだけです。\n\n**300円は生活を変える額ではなく、毎日1個を続けた証拠として残った数字です。**\n\n新しい稼ぎ方の記事は、今も開きます。\n\n開いたあとでやることは、保存ではなく、画面を閉じることです。\n\n## 朝1時間で手を付けないこと\n\nやり方を増やしたくなる夜は、今でも来ます。\n\nそのたびに俺は新しいプラットフォームを開かず、既存の下書きを1本だけ進めています。\n\n収益の確約も豪華な図も、朝1時間の枠には入れていません。\n\n読者に渡すのは手順の自慢より、昨日の俺がどこで止まったかの記録です。\n\n朝の作業は1個だけだ。\n\n**貯金が無い朝でも回る形は、メニューを減らしたあとにしか残らない、と今は思っています。**\n\n所持金1,200円のときの俺は、情報の多さで溺れていました。\n\n今の俺が朝にやることは、noteを1本動かすことだけです。\n\n300円の日を過ぎたあとも、作業の単位は朝1時間のままです。\n"}, "kaede": {"title": "名前も顔も出さない私が、夜だけ「本音」を少し書く理由", "md": "# 名前も顔も出さない私が、夜だけ「本音」を少し書く理由\n\naccount: kaede\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n昼間の自分と、夜にだけ残る自分の間で、どちらが本音か分からなくなることはありませんか？\n\n私は名前も顔も出さない裏のアカウントで、朝と昼と夜に短い文章を置いています。\n\nこの記事で残すのは、会う約束も場所の名前も書かずに画面の向こうへ届ける言葉の距離感だけです。\n\n既読が一つ付いたまま朝になった日の方が、派手な既読より長く残った夜もあります。\n\n## 表の顔を閉じてからの数行\n\n表の自分を置いて、暗い部屋で画面だけが明るい時間があります。\n\n投稿は日常の切れ端で、髪型や部屋の温度みたいな話でも、本文より余白の方が多い書き方です。\n\n誰かに届いてほしい気持ちと、届きすぎてほしくない気持ちが、同じ文の中に並びます。\n\n**匂わせで止める、というのが私の中では冷たい策略ではなく、距離を守る線です。**\n\n会おう、という一文は書きません。\n\n場所が特定される言い方も、本文には置きません。\n\n残すのは、今夜も同じ時間に画面を見ていた、という事実だけです。\n\n続きが気になる余白と、踏み込みすぎない余白は、見た目は似ています。\n\n違うのは、相手の生活に土足で入る単語を置かないことです。\n\n## 既読だけが朝まで残る夜\n\n送った文の末尾がやわらかいと、相手の既読の速さが妙に気になります。\n\n既読が付いて返信が来ないまま時計だけが進むと、私は続きを打たずに画面を伏せます。\n\n追いかける文を足すと距離の線がにじんで、自分が薄くなるからです。\n\n朝になっても消していないチャットは、未読のまま残した優しさではなく、余韻を切らさないための置き方にしています。\n\n**会う約束の代わりに残しているのは、既読のあとに続く沈黙の長さです。**\n\nその沈黙を、露骨な言葉で埋めないようにしています。\n\n夜の投稿は、読んだ人が自分の部屋の温度を思い出すくらいの濃さです。\n\n返信が来た夜でも、次の文で温度を上げすぎないようにしています。\n\n上げすぎた文は、翌朝の自分が回収できなくなるからです。\n\n## 朝の文から外している熱\n\n朝は、夜の余韻を回収しすぎないようにしています。\n\n昨日の続きと書くと相手の生活に踏み込む形になり、裏アカウントの線がにじむからです。\n\nだから朝は光の向きや冷えた麦茶みたいな、誰の名前も要らない話に戻します。\n\n夜にだけ、少し本音の粒度を上げる切り替えを自分に課しています。\n\n**名前を出さない代わりに、時間帯で温度を変えるのが、今の私の守り方です。**\n\n画面の向こうに誰かがいる感覚は、大事にしています。\n\nその誰かと地図を合わせる必要は、私の文章にはありません。\n\n夜の本音は相手を特定する情報ではなく、温度の差としてだけ残します。\n"}, "chatlady": {"title": "個人で続けるチャットレディが事務所を見るときに先に聞くこと", "md": "# 個人で続けるチャットレディが事務所を見るときに先に聞くこと\n\naccount: chatlady\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\nシフトも待機も一人で抱えて、数字が落ちた夜に相談先が無い、という状態で続けていませんか？\n\n私はチャットレディの事務所を運営する側から、チャトレやメルレ、リモ活やストチャの現場を日常的に見ています。\n\nこの記事では、所属を決める前に事務所へ確認してほしい運用の話を、募集文句ではなく運営の視点で書きます。\n\n月収の額を先に聞くより、待機の作り方と初回メッセージの型を聞いた人の方が、現場で詰まりにくいです。\n\n## 個人と事務所で先に違うもの\n\n個人で続ける強みは、時間の裁量と、プロフィールの温度を自分で決められることです。\n\nその代わり、待機の空きからクレームの一次受けまで、全部が自分のチャットに落ちます。\n\n事務所側が見ているのは売上の山より、同じ時間帯に何人分の待機が空洞になっているかです。\n\n**空洞の待機は、個人の才能不足ではなく、回し方の設計が無いときに先に起きます。**\n\nストチャは画面の温度が高く見えやすい一方で、会話の尺と休憩の入れ方を誤ると翌日の声が先に削られます。\n\nチャトレとメルレは文字の往復が中心なので、初回の文面が弱いと待機の数字より前に会話が終わる方が先です。\n\nリモ活は関係の長さが価値になるので、その日の売上だけを追う指示は運営側では出しません。\n\n数字の保証を先に出す説明は、運営の私は使いません。\n\n続く人を見ていると、才能の話より先に終わらせ方の話が出てきます。\n\n## 待機と初回文面と一次受け\n\n一つ目は、待機の作り方です。\n\n何時から何時までを「出ている」と見なすのか、休憩の申告はどこへ送るのかを先に聞いてください。\n\n二つ目は、初回メッセージとプロフィール文の分担です。\n\nプロフィールが長くても最初の一言が定型のままなら、相手はプロフィールを読まずに離脱します。\n\n三つ目は、トラブルの一次受けです。\n\n既読無視や支払いの行き違い、プラットフォームの制限まで、誰がどの順で動くかを文章で持っている事務所を選んでください。\n\n**聞くべきなのは、きらめく成功談ではなく、トラブルの翌日に誰が残るかです。**\n\n案内の先にLINEがある場合も、登録そのものより登録後にどの頻度で現場の話が届くかを確認してください。\n\n説明が成功談だけに寄っている事務所は、待機が空いた夜の手順を持っていないことが多いです。\n\n所属の前に、その夜の手順を紙で見られるかを聞いてください。\n\n## 事務所が毎日見ている現場\n\n毎日の確認は個人の才能診断ではなく、会話が途切れた時間帯の穴埋めです。\n\n穴が開いたまま朝を迎えると翌日の待機は一段と薄くなり、本人の自信より先に数字が落ちます。\n\nだから運営の仕事は、励ましの言葉を増やすことより切れ目の手順を短くすることだと考えています。\n\n新人に最初に渡すのは稼げる話ではなく、初回メッセージの型と終わらせ方の型です。\n\n**続いている人に共通しているのは、才能の量より、終わらせ方を持っていることです。**\n\n個人のまま続ける選択も尊重します。\n\nその場合でも待機と初回とトラブルの三点だけは、自分用の手順として紙に残してください。\n\n事務所を見るときはきらびやかな数字より、その三点が文章になっているかを先に見てください。\n"}, "tetsu": {"title": "手法を渡り歩いた末に残ったのは「損切り」だった", "md": "# 手法を渡り歩いた末に残ったのは「損切り」だった\n\naccount: tetsu\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\nこの記事には講座への紹介を含みます。\n\nチャートは読めるのに切る位置だけが毎回あとからになる状態で、夜を溶かしていませんか。\n\n自分はCANDLE SMARTの受講生で先生はボンジさんなので、攻めるギャンブルから守る仕組みへという教室の話を生徒の目線で訳しています。\n\n勝ち確の話ではなく、退場しないための規律の話を書きます。\n\n投資は自己責任で元本保証はなく、過去の話は将来を保証しません。\n\n## 判断基準がないと手法が増えるほど遅くなる\n\n会ってきたトレーダーは数知れずで、結局みんな入口より出口の基準を先に固定していました。\n\n自分はそこを後回しにして新しいインジケーターを足すたびに切る理由が言葉にならなくなったんですけど、遅さの正体は**知識不足ではなく基準の不在**でした。\n\nローソク足だけで完結するというCANDLE SMARTの型は、足すことより見ないものを決める側に寄っています。\n\n**切る位置を先に書くと、エントリーの言い訳が減ります。**\n\n損失回避型のチャートの見方は勝率の自慢ではなく、大きく負けないための環境認識に使います。\n\n二秒で終わる環境認識という先生の話は情報を増やす作業を先に捨てる作業なんだけど、最初は手応えがなくて嫌でした。\n\n## コミュニティは一人で規律を守るための外側になる\n\n勉強会も理解度のチェックもできた気で終わるのを止めるための装置で、仲間がいると切る約束を自分だけが破るのが難しくなります。\n\n先生はIBサロンや月額サロンを利益が衝突するから取らないと位置づけていて、そこが教室の空気の核です。\n\n累計153名が受講している損失回避型の講座でコンサルは三ヶ月十五万円の税込み、講座そのものは説明会を経由します。\n\n数字をここに並べるのは勧誘の演出ではなく、**入口の値段と判断の場所が公開されているという話**です。\n\n自分は自前のラインは作らず、聞きたい人は先生のラインと説明会へ渡します。\n\n売買の指示はしないので、個別の通貨と時間足の指定はここでは書きません。\n\n## 生き残る側の言葉だけを残す\n\n負けない・絶対勝てるという言い方は使いません。\n\n使えるのは退場しない・大きく負けない・長期の期待値・再現できる判断基準で、このあたりにしています。\n\n遠回りした後輩の役目は先生の権威を借りて語ることではなく、同じ遠回りをしそうな人へ基準の話を平たい言葉で返すことです。\n\n損切りのルールから入りたい人は、説明会の前に自分の切る位置を一文で書いてから来てください。\n"}, "aruani": {"title": "Cubaseでボーカルを撮った夜に先に直した三つの設定", "md": "# Cubaseでボーカルを撮った夜に先に直した三つの設定\n\naccount: aruani\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n歌は取れているのに、後から聞くとタイミングがずれていて、取り直しが夜まで伸びたことはありませんか？\n\n僕はCubaseで音楽を作っていて、最近のプロジェクトはボーカル録りに時間を使っています。\n\nこの記事ではチャートの話ではなく、録音の前に直すと取り直しが減る設定だけを書きます。\n\n先に触るのはプラグインの数ではなく、入力の監視と遅延とテイクの置き場です。\n\n## 入力監視を録音の前に固定する\n\nボーカルを撮る夜は、オケを鳴らしながら自分の声をヘッドホンで確認する必要があります。\n\nここが遅いと歌っている自分と聞こえてくる自分がずれて、補正の前に歌い方そのものが崩れるからです。\n\nCubaseではオーディオインターフェースのダイレクトモニタリングと、DAW側のモニターを同時に厚くしないようにしています。\n\n両方を重ねると同じ声が二重に聞こえて、ピッチの判断が先に鈍るからです。\n\n**録音ボタンを押す前に、聞こえる声が一つだけになる状態を固定しています。**\n\nレイテンシーの数字は環境で変わるので、僕はバッファを録音中だけ小さくして編集に戻るときに戻しています。\n\n小さくしたままプラグインを積み上げると、今度は音が途切れる側のトラブルです。\n\nボーカル録りのプロジェクトでは、録っているトラック以外の重い差し込みを切って監視を軽くしています。\n\n監視が軽いと、歌い直しの判断が耳でできるからです。\n\n判断が遅れる夜は、たいてい監視の二重化かバッファの置き忘れが先にあります。\n\n## テイクを上書きせずに残す\n\n気に入ったテイクをその場で消すと、夜が明けてから「さっきの方が良かった」と戻れません。\n\n録音前に決めるのは、Cubaseのレーンにテイクを積むか、専用のフォルダトラックへ逃すかです。\n\n決めていないと新しいテイクが古いテイクを上書きして、比較する材料が消える夜があります。\n\n**残す判断は耳ではなく、あとで並べて聞ける形を先に作ることです。**\n\nパンチインする区間も歌い出しの一拍前から余裕を持たせて、切れ目が歌詞の頭に来ないようにしました。\n\n切れ目が単語の頭だとつなぎの編集で子音が欠けて、組み合わせが不自然になるからです。\n\n録ったあとに消す作業より、録る前に置き場を決める作業の方が夜の終わりは早いです。\n\nボーカル録りのプロジェクトファイルは、テイクが増えても道が分かる名前のまま残しています。\n\n## ヘッドホンの返りのバランス\n\nオケが大きすぎると自分の声を張り上げてしまい、翌朝の声が先に削られるからです。\n\n逆に声だけが大きいと音程は取れても、オケに乗ったときの強弱が後から合いません。\n\n僕は録音前に、オケと自分の声が同じ温度で聞こえる位置までフェーダーを動かしています。\n\nエフェクトで気持ちよくする処理は、録りの段階では薄い方が安全です。\n\n**気持ちよさは後のミックスに預けて、録りの夜は遅れと音量だけを見ています。**\n\nチャートの位置や再生回数は、この記事には出しません。\n\n出せるのは、ボーカルを撮る前にCubase側で固定した手順だけです。\n\n次の録音でもプラグインを足す前に、監視とテイクと返りの三つを同じ順で確認します。\n"}, "paris-linkedin": {"title": "議事録を手で直していた工程をAIエージェントに渡すまでに決めたこと", "md": "# 議事録を手で直していた工程をAIエージェントに渡すまでに決めたこと\n\naccount: paris-linkedin\ndate: 2026-08-30\nkind: sample-draft\n\n---\n\n手で整えていた議事録と週次メモが毎回同じ直し方で終わっているなら、最初に渡すべきなのは新しいツール名ではありません。\n\n私は本名で、AIの導入支援と実務の自動化について書いています。\n\nこの記事で残すのは依頼先の名前ではなく、エージェントに作業を渡す前に決めた順番だけです。\n\n先に決めたのはプロンプトの巧みさではなく、どこまでを人が確認するのかという境界でした。\n\n## ツールより先に切った作業の境界\n\n議事録の下書きや週次の進捗メモ、繰り返しのメール文面は、形が安定している作業です。\n\n形が安定しているものからエージェントへ渡し、判断が割れる見積もりや対外の最終文面は今も人が見ています。\n\n**自動化の起点は、精度の高いモデルを選ぶことより、繰り返しの境界を文章にすることです。**\n\n手順書には入力の場所と使ってよい資料、使ってはいけない範囲と出力の形式をこの順で書いています。\n\n「うまくやって」とだけ渡すと体裁は整っても、確認の時間が元の作業より長くなるだけです。\n\nClaude Codeのようなエージェントは、手順が具体的なほど差し戻しが減る、というのが現場の感触として残っています。\n\n導入の相談で先に聞くのも、使いたいツールの名前より今の週次で何回同じ工程を繰り返しているかです。\n\n繰り返しが見えないままツールを足すと、現場には新しい画面だけが増えます。\n\n## 人が最後に見る場所を残す\n\n自動化の話では、人を外すことが目的になりがちです。\n\n私は逆に、公開前と対外送信の直前だけは人の確認を残す、と先に決めています。\n\n数字の転記や固有名詞、約束の日付はエージェントの下書きを信じきらず、原文と突き合わせます。\n\n**残す確認を減らすのではなく、確認する箇所を固定したあとの実務は静かです。**\n\n小さな事業でも外注を増やさずに回す設計は、この境界の書き方から始まると考えています。\n\n手で直していた工程を渡したあとも、私の仕事はゼロにはなっていません。\n\n変わったのは、白紙から書く時間より境界どおりかを見る時間の比率です。\n\nAI導入支援で渡しているのも、魔法の設定ではなくこの境界の文章化です。\n"}};
 
-  const AXES = {
-    angle: ["体験談", "ハウツー", "失敗談", "比較", "逆張り"],
-    need: ["お金", "時間", "将来", "失敗回避"],
-    phase: ["知る前", "検討", "開始直後", "伸び悩み"],
-    reader: ["完全初心者", "主婦", "会社員", "中級者"]
-  };
+  const $ = function (id) { return document.getElementById(id); };
+  const state = { slug: "", draftId: "" };
+  let saveTimer = 0;
+  const prompts = { thumb: "", zukai: "", illust: "" };
 
-  const state = {
-    account: "",
-    mode: "full",
-    paid: false,
-    axes: { angle: "", need: "", phase: "", reader: "" }
-  };
-
-  const $ = (id) => document.getElementById(id);
-  const webhookEl = $("webhook");
-  const keyEl = $("senderKey");
-  const gatePassEl = $("gatePass");
-  const sendBtn = $("sendBtn");
-  const statusEl = $("status");
-  const fallbackEl = $("fallback");
-  const curlBox = $("curlBox");
-
-  function loadSettings() {
-    webhookEl.value = localStorage.getItem(LS_WEBHOOK) || "";
-    keyEl.value = localStorage.getItem(LS_KEY) || "";
-    gatePassEl.value = localStorage.getItem(LS_GATE) || "";
-    syncSendBtn();
+  function accBySlug(slug) {
+    for (let i = 0; i < ACCOUNTS.length; i++) if (ACCOUNTS[i].slug === slug) return ACCOUNTS[i];
+    return ACCOUNTS[0];
   }
 
-  function persistSettings() {
-    localStorage.setItem(LS_WEBHOOK, webhookEl.value.trim());
-    localStorage.setItem(LS_KEY, keyEl.value);
-    const prev = localStorage.getItem(LS_GATE) || "";
-    const next = gatePassEl.value;
-    localStorage.setItem(LS_GATE, next);
-    if (next && next !== prev) sessionStorage.removeItem(SS_UNLOCK);
-    if (!next) sessionStorage.removeItem(SS_UNLOCK);
-    $("savedHint").textContent = "このブラウザに保存した。サーバーには置かない。";
-    syncSendBtn();
-    applyGate();
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + day;
   }
 
-  function webhookUrl() {
-    return (localStorage.getItem(LS_WEBHOOK) || webhookEl.value || "").trim();
+  function loadMap() {
+    try {
+      const raw = localStorage.getItem(LS_DRAFTS);
+      if (!raw) return {};
+      const obj = JSON.parse(raw);
+      return obj && typeof obj === "object" ? obj : {};
+    } catch (e) { return {}; }
   }
-  function senderKey() {
-    return (localStorage.getItem(LS_KEY) || keyEl.value || "").trim();
+  function saveMap(map) {
+    localStorage.setItem(LS_DRAFTS, JSON.stringify(map));
+  }
+  function userDrafts(slug) {
+    const map = loadMap();
+    const arr = map[slug];
+    return Array.isArray(arr) ? arr : [];
+  }
+  function setUserDrafts(slug, arr) {
+    const map = loadMap();
+    map[slug] = arr;
+    saveMap(map);
   }
 
-  function syncSendBtn() {
-    const ok = !!webhookUrl();
-    sendBtn.disabled = !ok;
-    sendBtn.textContent = ok ? "作る" : "接続で webhook URL を入れて";
+  function sampleItem(slug) {
+    const d = DRAFTS[slug];
+    if (!d) return null;
+    return { id: "sample", title: d.title, md: d.md, created: "2026-08-30", sample: true };
+  }
+  function listFor(slug) {
+    const user = userDrafts(slug).map(function (x) {
+      return { id: x.id, title: x.title, md: x.md, created: x.created, sample: false };
+    });
+    const s = sampleItem(slug);
+    if (s) user.push(s);
+    return user;
+  }
+  function findDraft(slug, id) {
+    const list = listFor(slug);
+    for (let i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return list[0] || null;
   }
 
-  function applyGate() {
-    const pass = localStorage.getItem(LS_GATE) || "";
-    const unlocked = sessionStorage.getItem(SS_UNLOCK) === "1";
-    $("gate").classList.toggle("show", !!(pass && !unlocked));
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
-
-  $("gateBtn").onclick = function () {
-    const pass = localStorage.getItem(LS_GATE) || "";
-    if ($("gateInput").value === pass) {
-      sessionStorage.setItem(SS_UNLOCK, "1");
-      $("gateErr").classList.remove("show");
-      applyGate();
-    } else {
-      showBox($("gateErr"), "err", "パスワードが違う");
+  function renderInline(s) {
+    return escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  }
+  function stripMeta(md) {
+    const lines = String(md || "").replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.trim() === "---" || /^(account|date|kind):/.test(line)) { i++; continue; }
+      out.push(line);
+      i++;
     }
-  };
-  $("gateInput").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") $("gateBtn").click();
-  });
+    return out.join("\n").replace(/^\n+/, "");
+  }
+  function renderMd(md) {
+    const src = stripMeta(md);
+    if (!src.trim()) return '<p class="empty">本文はまだない</p>';
+    const lines = src.split("\n");
+    let html = "";
+    let i = 0;
+    let list = [];
+    function flushList() {
+      if (!list.length) return;
+      html += "<ul>" + list.map(function (t) { return "<li>" + renderInline(t) + "</li>"; }).join("") + "</ul>";
+      list = [];
+    }
+    while (i < lines.length) {
+      const line = lines[i];
+      if (line.startsWith("- ")) { list.push(line.slice(2)); i++; continue; }
+      flushList();
+      if (line.startsWith("# ")) { html += "<h1>" + renderInline(line.slice(2)) + "</h1>"; i++; continue; }
+      if (line.startsWith("## ")) { html += "<h2>" + renderInline(line.slice(3)) + "</h2>"; i++; continue; }
+      if (line.trim() === "") { i++; continue; }
+      let para = line;
+      i++;
+      while (i < lines.length && lines[i].trim() !== "" && lines[i].indexOf("#") !== 0 && lines[i].indexOf("- ") !== 0) {
+        para += lines[i];
+        i++;
+      }
+      html += "<p>" + renderInline(para) + "</p>";
+    }
+    flushList();
+    return html;
+  }
 
-  ["input", "change"].forEach(function (ev) {
-    webhookEl.addEventListener(ev, persistSettings);
-    keyEl.addEventListener(ev, persistSettings);
-    gatePassEl.addEventListener(ev, persistSettings);
-  });
+  function compressTitle(title) {
+    let t = String(title || "").replace(/[【】]/g, "").replace(/^#\s*/, "").trim();
+    if (t.length <= 13) return t;
+    let split = 12;
+    for (let i = 8; i <= Math.min(14, t.length - 2); i++) {
+      const ch = t.charAt(i);
+      if (ch === "「") { split = i; break; }
+      if (ch === "」") { split = i + 1; break; }
+      if ("、・／/ ".indexOf(ch) >= 0) { split = i; break; }
+    }
+    let a = t.slice(0, split).replace(/[、\s]+$/, "");
+    let b = t.slice(split).replace(/^[、\s]+/, "");
+    if (a.length > 13) a = a.slice(0, 13);
+    if (b.length > 13) {
+      var cl = b.indexOf("」");
+      if (cl >= 6 && cl <= 13) b = b.slice(0, cl + 1);
+      else b = b.slice(0, 13);
+    }
+    return a + "\n" + b;
+  }
 
-  const accDiv = $("accounts");
-  ACCOUNTS.forEach(function (pair) {
-    const slug = pair[0], name = pair[1];
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "acc-btn";
-    b.innerHTML = '<div class="name">' + name + '</div><div class="desc">' + slug + "</div>";
-    b.onclick = function () {
-      state.account = slug;
-      accDiv.querySelectorAll(".acc-btn").forEach(function (x) { x.classList.remove("active"); });
-      b.classList.add("active");
-    };
-    accDiv.appendChild(b);
-  });
+  function firstH2(md) {
+    const m = String(md || "").match(/^##\s+(.+)$/m);
+    return m ? m[1].replace(/[【】]/g, "").trim() : "";
+  }
+  function threeSteps(md) {
+    const h2 = firstH2(md) || "手順";
+    const parts = String(md || "").replace(/\r\n/g, "\n").split(/^##\s+.+$/m);
+    const body = (parts[1] || "").trim();
+    const paras = body.split(/\n\n+/).map(function (p) {
+      return p.replace(/\*\*/g, "").replace(/\n/g, "").replace(/https?:\/\/\S+/g, "").trim();
+    }).filter(function (p) { return p.length > 4; });
+    const steps = [];
+    for (let i = 0; i < paras.length && steps.length < 3; i++) {
+      let s = paras[i];
+      s = s.replace(/[0-9０-９]+(?:,[0-9０-９]+)*/g, "〇");
+      if (s.length > 32) s = s.slice(0, 30) + "…";
+      steps.push(s);
+    }
+    while (steps.length < 3) {
+      const extra = [h2 + "の前", h2, h2 + "のあと"];
+      steps.push(extra[steps.length]);
+    }
+    return { h2: h2, steps: steps };
+  }
+  function numsIn(md) {
+    const src = stripMeta(md);
+    const re = /(?:^|[^A-Za-z0-9０-９])([0-9０-９]+(?:,[0-9０-９]+)*(?:万|円|時間|ヶ月|日|名|P)?)/g;
+    const seen = {};
+    const out = [];
+    let m;
+    while ((m = re.exec(src))) {
+      const n = m[1];
+      const hasUnit = /[万円時間ヶ月日名P]/.test(n);
+      if (!hasUnit && n.length < 2) continue;
+      if (!seen[n]) { seen[n] = 1; out.push(n); }
+    }
+    return out.slice(0, 8);
+  }
 
-  $("modeSeg").addEventListener("click", function (e) {
-    if (e.target.tagName !== "BUTTON") return;
-    state.mode = e.target.dataset.v;
-    $("modeSeg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
-    e.target.classList.add("active");
-  });
+  function buildPrompts(acc, draft) {
+    const title = draft ? draft.title : "";
+    const md = draft ? draft.md : "";
+    const two = compressTitle(title);
+    const sub = acc.sub || (acc.pronoun + "の" + (acc.kikaku[0] || acc.axis));
+    const vocab = (acc.vocab || []).join("、");
+    const nums = numsIn(md);
+    const numLine = nums.length ? nums.join("、") : "本文に数字があればそのまま。無ければ足さない";
+    const z = threeSteps(md);
 
-  $("paidSeg").addEventListener("click", function (e) {
-    if (e.target.tagName !== "BUTTON") return;
-    state.paid = e.target.dataset.v === "1";
-    $("paidSeg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
-    e.target.classList.add("active");
-  });
+    const thumb = [
+      "note記事のサムネイル。言葉で振り切る。",
+      "",
+      "ラベル: " + acc.name,
+      "主見出し（2行・一番大きく）:",
+      two,
+      "サブ: " + sub,
+      "",
+      "ルール:",
+      "・白〜生成り背景",
+      "・文字ブロックは3つまで（ラベル／主見出し／サブ）",
+      "・バッジ禁止（枠線のピル、フックタグ、予告文、フッター補足、ルール線は入れない）",
+      "・数字は本文と一致（" + numLine + "。勝手に変えない）",
+      "・赤丸は使わない（文字サムネ）",
+      "・主見出しを一番大きく、太く、背景と輝度差をはっきり",
+      "・実在の人物写真は禁止",
+      "",
+      "語彙: " + vocab
+    ].join("\n");
 
-  function renderAxis(id, key, chips) {
-    const box = $(id);
-    chips.forEach(function (label) {
-      const c = document.createElement("button");
-      c.type = "button";
-      c.className = "angle-chip";
-      c.textContent = label;
-      c.onclick = function () {
-        state.axes[key] = state.axes[key] === label ? "" : label;
-        box.querySelectorAll(".angle-chip").forEach(function (x) {
-          x.classList.toggle("active", x.textContent === state.axes[key]);
-        });
-      };
-      box.appendChild(c);
+    const zukai = [
+      "note記事の図解。3ステップ。",
+      "",
+      "主題: " + z.h2,
+      "左: " + z.steps[0],
+      "中央: " + z.steps[1] + " ← ここだけ太い赤丸",
+      "右: " + z.steps[2],
+      "",
+      "ルール:",
+      "・赤丸は真ん中のステップだけ",
+      "・数字は入れない（崩れるから）",
+      "・文字は枠の内側に収める。はみ出すなら短くする",
+      "・白〜生成り背景",
+      "・実在の人物写真は禁止",
+      "",
+      "語彙: " + vocab
+    ].join("\n");
+
+    const illust = [
+      "note記事の挿絵。絵で振り切る。文字は一切入れない。",
+      "",
+      "場面: " + acc.scene,
+      "空気: " + title,
+      "",
+      "ルール:",
+      "・文字なし（タイトルも数字もラベルも書かない）",
+      "・人物の実在写真は禁止。イラストか静物。",
+      "・中途半端な小さな文字を足さない",
+      "",
+      "世界: " + vocab
+    ].join("\n");
+
+    return { thumb: thumb, zukai: zukai, illust: illust };
+  }
+
+  function renderChips() {
+    const box = $("chips");
+    box.innerHTML = "";
+    ACCOUNTS.forEach(function (a) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (a.slug === state.slug ? " on" : "");
+      b.textContent = a.name;
+      b.setAttribute("data-slug", a.slug);
+      b.onclick = function () { switchAccount(a.slug); };
+      box.appendChild(b);
     });
   }
-  renderAxis("ax-angle", "angle", AXES.angle);
-  renderAxis("ax-need", "need", AXES.need);
-  renderAxis("ax-phase", "phase", AXES.phase);
-  renderAxis("ax-reader", "reader", AXES.reader);
 
-  function payload() {
-    return {
-      account: state.account,
-      mode: state.mode,
-      theme: $("theme").value.trim(),
-      mood: $("mood").value.trim(),
-      paid: !!state.paid,
-      axes: {
-        angle: state.axes.angle,
-        need: state.axes.need,
-        phase: state.axes.phase,
-        reader: state.axes.reader
-      }
+  function renderPersona() {
+    const a = accBySlug(state.slug);
+    $("topAcc").textContent = a.name;
+    $("pName").textContent = a.name;
+    $("pPronoun").textContent = a.pronoun;
+    $("pVoice").textContent = a.voice;
+    const k = $("pKikaku");
+    k.innerHTML = "";
+    a.kikaku.forEach(function (x) {
+      const s = document.createElement("span");
+      s.className = "tag";
+      s.textContent = x;
+      k.appendChild(s);
+    });
+    const src = $("pSources");
+    src.innerHTML = "";
+    const lines = [
+      ["口調", "Claude 2 の accounts/" + a.slug + "/CLAUDE.md（このツール内の写し）"],
+      ["体裁", "note-style.md"],
+      ["画像", "image-style.md（生成は Imagine）"],
+      ["下書き", "この画面"]
+    ];
+    lines.forEach(function (pair) {
+      const li = document.createElement("li");
+      li.innerHTML = '<span class="sk">' + pair[0] + "</span>" + pair[1];
+      src.appendChild(li);
+    });
+    $("imgNote").textContent = "このチャットに「" + a.name + "でこの指示で画像」と貼れば Imagine で作る。";
+    renderThemes();
+  }
+
+  function renderThemes() {
+    const a = accBySlug(state.slug);
+    const box = $("pThemes");
+    box.innerHTML = "";
+    const list = a.themes || [];
+    list.forEach(function (title, i) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "theme";
+      const n = document.createElement("span");
+      n.className = "n";
+      n.textContent = String(i + 1);
+      const tx = document.createElement("span");
+      tx.className = "tx";
+      tx.textContent = title;
+      b.appendChild(n);
+      b.appendChild(tx);
+      b.onclick = function () { pickTheme(title); };
+      box.appendChild(b);
+    });
+  }
+
+  function pickTheme(title) {
+    const slug = state.slug;
+    const exist = userDrafts(slug).filter(function (x) { return x.title === title; })[0];
+    if (exist) {
+      state.draftId = exist.id;
+      paint();
+      $("bodyIn").focus();
+      return;
+    }
+    const item = {
+      id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: title,
+      md: "",
+      created: todayStr()
     };
+    const arr = userDrafts(slug).slice();
+    arr.unshift(item);
+    setUserDrafts(slug, arr);
+    state.draftId = item.id;
+    paint();
+    $("saveDot").textContent = "題を置いた";
+    $("bodyIn").focus();
   }
 
-  function showBox(el, kind, text) {
-    el.className = "status show " + kind;
-    el.textContent = text;
-  }
-  function hideFallback() {
-    fallbackEl.classList.remove("show");
-    curlBox.value = "";
-  }
-  function showFallback(cmd) {
-    curlBox.value = cmd;
-    fallbackEl.classList.add("show");
-  }
-
-  function buildCurl(body) {
-    const url = webhookUrl();
-    const key = senderKey();
-    const json = JSON.stringify(body);
-    let cmd = "curl -sS -X POST " + shellQuote(url) + " \\\n  -H " + shellQuote("Content-Type: application/json");
-    if (key) {
-      cmd += " \\\n  -H " + shellQuote("Authorization: " + key);
-      cmd += " \\\n  -H " + shellQuote("X-Webhook-Key: " + key);
-    }
-    cmd += " \\\n  -d " + shellQuote(json);
-    return cmd;
-  }
-  function shellQuote(s) {
-    return "'" + String(s).replace(/'/g, "'\\''") + "'";
+  function renderList() {
+    const list = listFor(state.slug);
+    const box = $("dlist");
+    box.innerHTML = "";
+    list.forEach(function (d) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ditem" + (d.id === state.draftId ? " on" : "");
+      const mark = document.createElement("span");
+      mark.className = "mark";
+      mark.textContent = d.sample ? "サンプル" : (d.created || "下書き");
+      const ttl = document.createElement("span");
+      ttl.className = "ttl";
+      ttl.textContent = d.title || "無題";
+      b.appendChild(mark);
+      b.appendChild(ttl);
+      b.onclick = function () { selectDraft(d.id); };
+      box.appendChild(b);
+    });
   }
 
-  function headersForCors() {
-    const h = { "Content-Type": "application/json" };
-    const key = senderKey();
-    if (key) {
-      h.Authorization = key;
-      h["X-Webhook-Key"] = key;
-    }
-    return h;
+  function currentDraft() {
+    return findDraft(state.slug, state.draftId);
   }
 
-  async function sendJob() {
-    const url = webhookUrl();
-    if (!url) {
-      showBox(statusEl, "err", "接続で webhook URL を入れて");
+  function renderEditor() {
+    const d = currentDraft();
+    const titleIn = $("titleIn");
+    const bodyIn = $("bodyIn");
+    if (!d) {
+      titleIn.value = "";
+      bodyIn.value = "";
+      titleIn.readOnly = true;
+      $("preview").innerHTML = '<p class="empty">下書きがない</p>';
       return;
     }
-    if (!state.account) {
-      showBox(statusEl, "err", "アカウントを選んでください");
-      return;
-    }
-    const body = payload();
-    const raw = JSON.stringify(body);
-    sendBtn.disabled = true;
-    sendBtn.textContent = "送っている…";
-    hideFallback();
-
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        mode: "cors",
-        headers: headersForCors(),
-        body: raw
-      });
-      if (res.ok) {
-        showBox(statusEl, "ok", "送った。下書きは Grok Bot の note に届く");
-        return;
-      }
-      showBox(statusEl, "warn", "応答は来た（" + res.status + "）。note のチャットを見て。だめならもう一度送る");
-      showFallback(buildCurl(body));
-      return;
-    } catch (err) {
-      /* CORS / TypeError — retry no-cors */
-    }
-
-    try {
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain" },
-        body: raw
-      });
-      showBox(statusEl, "warn", "送ったつもり。note のチャットを見て");
-      showFallback(buildCurl(body));
-    } catch (err2) {
-      showBox(statusEl, "err", "ブラウザから直接送れなかった。下の内容をコピーするか、同じネットなら後で直す");
-      showFallback(buildCurl(body));
-    }
+    titleIn.value = d.title;
+    bodyIn.value = stripMeta(d.md);
+    titleIn.readOnly = !!d.sample;
+    $("preview").innerHTML = renderMd(d.md);
   }
 
-  function finishSend() {
+  function renderPrompts() {
+    const a = accBySlug(state.slug);
+    const d = currentDraft();
+    const p = buildPrompts(a, d || { title: "", md: "" });
+    prompts.thumb = p.thumb;
+    prompts.zukai = p.zukai;
+    prompts.illust = p.illust;
+    $("promptThumb").textContent = p.thumb;
+    $("promptZukai").textContent = p.zukai;
+    $("promptIllust").textContent = p.illust;
+  }
+
+  function paint() {
+    renderChips();
+    renderPersona();
+    renderList();
+    renderEditor();
+    renderPrompts();
     syncSendBtn();
   }
 
-  sendBtn.onclick = function () {
-    sendJob().finally(finishSend);
-  };
-  $("retryBtn").onclick = function () {
-    sendJob().finally(finishSend);
-  };
-  $("beaconBtn").onclick = function () {
-    const url = webhookUrl();
-    if (!url || !state.account) {
-      showBox(statusEl, "err", "接続とアカウントを確認して");
+  function switchAccount(slug) {
+    state.slug = slug;
+    try { localStorage.setItem(LS_SLUG, slug); } catch (e) {}
+    const list = listFor(slug);
+    state.draftId = list.length ? list[0].id : "";
+    $("saveDot").textContent = "";
+    paint();
+  }
+
+  function selectDraft(id) {
+    flushSave();
+    state.draftId = id;
+    $("saveDot").textContent = "";
+    renderList();
+    renderEditor();
+    renderPrompts();
+  }
+
+  function addDraft() {
+    const slug = state.slug;
+    const item = {
+      id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: "新しい下書き",
+      md: "",
+      created: todayStr()
+    };
+    const arr = userDrafts(slug).slice();
+    arr.unshift(item);
+    setUserDrafts(slug, arr);
+    state.draftId = item.id;
+    paint();
+    $("saveDot").textContent = "残した";
+    $("titleIn").focus();
+  }
+
+  function persistUserEdit() {
+    const d = currentDraft();
+    if (!d || d.sample) return;
+    const arr = userDrafts(state.slug).map(function (x) {
+      if (x.id !== d.id) return x;
+      return {
+        id: x.id,
+        title: $("titleIn").value,
+        md: $("bodyIn").value,
+        created: x.created
+      };
+    });
+    setUserDrafts(state.slug, arr);
+    $("saveDot").textContent = "残した";
+  }
+  function flushSave() {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; persistUserEdit(); }
+  }
+  function scheduleSave() {
+    const d = currentDraft();
+    if (!d || d.sample) {
+      $("preview").innerHTML = renderMd($("bodyIn").value);
+      const fake = { id: d ? d.id : "", title: $("titleIn").value, md: $("bodyIn").value, sample: true };
+      const a = accBySlug(state.slug);
+      const p = buildPrompts(a, fake);
+      prompts.thumb = p.thumb; prompts.zukai = p.zukai; prompts.illust = p.illust;
+      $("promptThumb").textContent = p.thumb;
+      $("promptZukai").textContent = p.zukai;
+      $("promptIllust").textContent = p.illust;
       return;
     }
-    const body = payload();
-    const raw = JSON.stringify(body);
-    let ok = false;
-    try {
-      ok = navigator.sendBeacon(url, new Blob([raw], { type: "text/plain" }));
-    } catch (e) {
-      ok = false;
-    }
-    if (ok) {
-      showBox(statusEl, "warn", "送ったつもり。note のチャットを見て");
-    } else {
-      showBox(statusEl, "err", "ブラウザから直接送れなかった。下の内容をコピーするか、同じネットなら後で直す");
-    }
-    showFallback(buildCurl(body));
-  };
-
-  function flashCopy(btn, label) {
-    btn.classList.add("copied");
-    const prev = btn.textContent;
-    btn.textContent = label;
-    setTimeout(function () {
-      btn.classList.remove("copied");
-      btn.textContent = prev;
-    }, 1600);
+    $("preview").innerHTML = renderMd($("bodyIn").value);
+    renderListTitleLive();
+    renderPromptsLive();
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { saveTimer = 0; persistUserEdit(); }, 280);
   }
+  function renderListTitleLive() {
+    const on = document.querySelector(".ditem.on .ttl");
+    if (on) on.textContent = $("titleIn").value || "無題";
+  }
+  function renderPromptsLive() {
+    const a = accBySlug(state.slug);
+    const p = buildPrompts(a, { title: $("titleIn").value, md: $("bodyIn").value });
+    prompts.thumb = p.thumb; prompts.zukai = p.zukai; prompts.illust = p.illust;
+    $("promptThumb").textContent = p.thumb;
+    $("promptZukai").textContent = p.zukai;
+    $("promptIllust").textContent = p.illust;
+  }
+
   async function copyText(text) {
     try {
       await navigator.clipboard.writeText(text);
@@ -520,6 +864,9 @@
     } catch (e) {
       const ta = document.createElement("textarea");
       ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
       document.body.appendChild(ta);
       ta.select();
       try { document.execCommand("copy"); } catch (e2) {}
@@ -527,29 +874,136 @@
       return true;
     }
   }
+  function flash(btn) {
+    btn.classList.add("copied");
+    const prev = btn.textContent;
+    btn.textContent = "コピーした";
+    setTimeout(function () { btn.classList.remove("copied"); btn.textContent = prev; }, 1400);
+  }
 
-  $("copyPromptBtn").onclick = async function () {
-    if (!state.account) {
-      showBox(statusEl, "err", "アカウントを選んでください");
-      return;
-    }
-    const theme = $("theme").value.trim() || "企画から";
-    const line = "/note-factory " + state.account + " " + theme;
-    await copyText(line);
-    flashCopy($("copyPromptBtn"), "コピーした");
-    showBox(statusEl, "ok", line);
-    hideFallback();
+  $("addBtn").onclick = addDraft;
+  $("copyBodyBtn").onclick = async function () {
+    await copyText($("bodyIn").value);
+    flash($("copyBodyBtn"));
   };
+  $("titleIn").addEventListener("input", scheduleSave);
+  $("bodyIn").addEventListener("input", scheduleSave);
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.onclick = async function () {
+      const key = btn.getAttribute("data-copy");
+      await copyText(prompts[key] || "");
+      flash(btn);
+    };
+  });
 
+  const webhookEl = $("webhook");
+  const keyEl = $("senderKey");
+  const sendBtn = $("sendBtn");
+  const statusEl = $("status");
+  const fallbackEl = $("fallback");
+  const curlBox = $("curlBox");
+
+  function webhookUrl() { return (webhookEl.value || "").trim(); }
+  function senderKey() { return (keyEl.value || "").trim(); }
+  function persistConn() {
+    try {
+      localStorage.setItem(LS_WEBHOOK, webhookEl.value.trim());
+      localStorage.setItem(LS_KEY, keyEl.value);
+    } catch (e) {}
+    syncSendBtn();
+  }
+  function syncSendBtn() {
+    const ok = !!webhookUrl();
+    sendBtn.disabled = !ok;
+    sendBtn.textContent = ok ? "Grok Bot に作らせる" : "接続で URL を入れて";
+  }
+  function loadConn() {
+    try {
+      webhookEl.value = localStorage.getItem(LS_WEBHOOK) || "";
+      keyEl.value = localStorage.getItem(LS_KEY) || "";
+    } catch (e) {}
+    syncSendBtn();
+  }
+  ["input", "change"].forEach(function (ev) {
+    webhookEl.addEventListener(ev, persistConn);
+    keyEl.addEventListener(ev, persistConn);
+  });
+
+  function showBox(el, kind, text) {
+    el.className = "status show " + kind;
+    el.textContent = text;
+  }
+  function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  function payload() {
+    const d = currentDraft();
+    return {
+      account: state.slug,
+      mode: "full",
+      theme: d ? d.title : "",
+      paid: false
+    };
+  }
+  function buildCurl(body) {
+    const url = webhookUrl();
+    const key = senderKey();
+    let cmd = "curl -sS -X POST " + shellQuote(url) + " \\\n  -H " + shellQuote("Content-Type: application/json");
+    if (key) {
+      cmd += " \\\n  -H " + shellQuote("Authorization: " + key);
+      cmd += " \\\n  -H " + shellQuote("X-Webhook-Key: " + key);
+    }
+    cmd += " \\\n  -d " + shellQuote(JSON.stringify(body));
+    return cmd;
+  }
+  function headersForCors() {
+    const h = { "Content-Type": "application/json" };
+    const key = senderKey();
+    if (key) { h.Authorization = key; h["X-Webhook-Key"] = key; }
+    return h;
+  }
+  async function sendJob() {
+    const url = webhookUrl();
+    if (!url) { showBox(statusEl, "err", "接続で URL を入れて"); return; }
+    if (!state.slug) { showBox(statusEl, "err", "アカウントを選んで"); return; }
+    const body = payload();
+    const raw = JSON.stringify(body);
+    sendBtn.disabled = true;
+    sendBtn.textContent = "送っている…";
+    fallbackEl.classList.remove("show");
+    try {
+      const res = await fetch(url, { method: "POST", mode: "cors", headers: headersForCors(), body: raw });
+      if (res.ok) { showBox(statusEl, "ok", "送った。下書きは Grok Bot の note に届く"); return; }
+      showBox(statusEl, "warn", "応答は来た（" + res.status + "）。チャットを見て");
+      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
+      return;
+    } catch (err) {}
+    try {
+      await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: raw });
+      showBox(statusEl, "warn", "送ったつもり。チャットを見て");
+      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
+    } catch (err2) {
+      showBox(statusEl, "err", "直接送れなかった。下をコピー");
+      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
+    }
+  }
+  sendBtn.onclick = function () { sendJob().finally(syncSendBtn); };
+  $("retryBtn").onclick = function () { sendJob().finally(syncSendBtn); };
   $("copyCurlBtn").onclick = async function () {
     if (!curlBox.value) return;
     await copyText(curlBox.value);
-    flashCopy($("copyCurlBtn"), "コピーした");
+    flash($("copyCurlBtn"));
   };
 
-  loadSettings();
-  applyGate();
+  window.addEventListener("beforeunload", flushSave);
+
+  loadConn();
+  let start = "kenta";
+  try {
+    const saved = localStorage.getItem(LS_SLUG);
+    if (saved && accBySlug(saved).slug === saved) start = saved;
+  } catch (e) {}
+  switchAccount(start);
 })();
+
 </script>
 </body>
 </html>
