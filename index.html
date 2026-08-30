@@ -60,6 +60,17 @@
     margin-left: auto; font-weight: 700; font-size: 14px; color: var(--text);
     max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
+  .conn-pill {
+    min-height: 32px; padding: 0 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 800;
+    border: 1px solid var(--line2); background: #fff;
+    cursor: pointer; flex: 0 0 auto;
+  }
+  .conn-pill.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
 
   .desk {
     max-width: 1440px; margin: 0 auto;
@@ -154,7 +165,19 @@
     flex: 0 0 1.5em; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px;
   }
   .theme .tx { flex: 1; min-width: 0; }
+  .theme.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 
+  .job-bar {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-top: 14px;
+    padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 12px; background: #fff;
+  }
+  .job-kicker { font-weight: 800; font-size: 14px; }
+  .job-hint { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); max-width: 42em; }
 
   .draft-head {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -274,6 +297,17 @@
     width: 100%; min-height: 44px; border: 1px solid var(--line2);
     border-radius: 10px; padding: 8px 12px; font-size: 16px; background: #fff; color: var(--text);
   }
+  #webhook {
+    word-break: break-all;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+  }
+  #connMeta { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+  #connSummaryHint {
+    font-weight: 700; color: var(--muted); margin-left: 8px;
+    letter-spacing: 0; font-size: 12px;
+  }
   .hint { font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
   .status { display: none; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 13px; }
   .status.show { display: block; }
@@ -329,6 +363,7 @@
     <span class="brand-mark">n</span>
     <span class="brand-name">note机</span>
     <span class="top-acc" id="topAcc">—</span>
+    <button type="button" class="conn-pill" id="connPill"></button>
   </div>
 </header>
 
@@ -362,6 +397,21 @@
       </details>
       <div class="theme-head">テーマ 10</div>
       <div class="themes" id="pThemes"></div>
+      <div class="job-bar">
+        <div>
+          <div class="job-kicker">このアカウントで下書き</div>
+          <p class="job-hint">テーマを押すと題になる。下書きは Grok Bot の note チャットに届く。note.com には上げない。</p>
+        </div>
+        <button type="button" class="btn primary" id="sendBtn">下書きを作る</button>
+      </div>
+      <div id="status" class="status"></div>
+      <div id="fallback" class="fallback">
+        <textarea id="curlBox" readonly></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button type="button" class="btn" id="copyCurlBtn">curl をコピー</button>
+          <button type="button" class="btn" id="retryBtn">もう一度送る</button>
+        </div>
+      </div>
     </section>
 
     <section class="card">
@@ -380,7 +430,8 @@
     </section>
 
     <details class="conn" id="conn">
-      <summary>接続</summary>
+      <summary>接続<span id="connSummaryHint"></span></summary>
+      <p class="hint">初回だけ。定型は command+shift+I の「note工場ジョブ」（Noteボタンは押さない）。URLとキーはチャットに貼らない。https とローカルは別保存。</p>
       <div class="field">
         <label for="webhook">送信先URL</label>
         <input type="url" id="webhook" placeholder="https://" autocomplete="off" spellcheck="false">
@@ -389,16 +440,7 @@
         <label for="senderKey">送信キー（任意）</label>
         <input type="password" id="senderKey" placeholder="任意" autocomplete="off">
       </div>
-      <p class="hint">このブラウザにだけ保存。サーバーには置かない。</p>
-      <button type="button" class="btn primary" id="sendBtn" disabled>Grok Bot に作らせる</button>
-      <div id="status" class="status"></div>
-      <div id="fallback" class="fallback">
-        <textarea id="curlBox" readonly></textarea>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-          <button type="button" class="btn" id="copyCurlBtn">curl をコピー</button>
-          <button type="button" class="btn" id="retryBtn">もう一度送る</button>
-        </div>
-      </div>
+      <div id="connMeta"></div>
     </details>
   </main>
 
@@ -852,11 +894,13 @@
     const a = accBySlug(state.slug);
     const box = $("pThemes");
     box.innerHTML = "";
+    const d = currentDraft();
+    const curTitle = d ? d.title : "";
     const list = a.themes || [];
     list.forEach(function (title, i) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "theme";
+      b.className = "theme" + (title === curTitle ? " on" : "");
       const n = document.createElement("span");
       n.className = "n";
       n.textContent = String(i + 1);
@@ -997,6 +1041,7 @@
     renderEditor();
     renderPrompts();
     syncSendBtn();
+    syncConnUi();
   }
 
   function switchAccount(slug) {
@@ -1139,11 +1184,37 @@
       localStorage.setItem(LS_KEY, keyEl.value);
     } catch (e) {}
     syncSendBtn();
+    syncConnUi();
+  }
+  function syncConnUi() {
+    const url = webhookUrl();
+    const n = url.length;
+    const pill = $("connPill");
+    const meta = $("connMeta");
+    const hint = $("connSummaryHint");
+    sendBtn.disabled = false;
+    if (n) {
+      sendBtn.textContent = "下書きを作る";
+      if (pill) {
+        pill.textContent = "接続済み";
+        pill.classList.add("on");
+      }
+      let t = "入ってる（" + n + "文字）";
+      if (n < 40) t += " 短い。右端まで入ってるか確認";
+      if (meta) meta.textContent = t;
+      if (hint) hint.textContent = "接続済み";
+    } else {
+      sendBtn.textContent = "先に接続する";
+      if (pill) {
+        pill.textContent = "未接続";
+        pill.classList.remove("on");
+      }
+      if (meta) meta.textContent = "まだ空";
+      if (hint) hint.textContent = "まだ";
+    }
   }
   function syncSendBtn() {
-    const ok = !!webhookUrl();
-    sendBtn.disabled = !ok;
-    sendBtn.textContent = ok ? "Grok Bot に作らせる" : "接続で URL を入れて";
+    syncConnUi();
   }
   function loadConn() {
     try {
@@ -1151,6 +1222,15 @@
       keyEl.value = localStorage.getItem(LS_KEY) || "";
     } catch (e) {}
     syncSendBtn();
+    syncConnUi();
+  }
+  function openConn(focusIfEmpty) {
+    const conn = $("conn");
+    if (conn) {
+      conn.open = true;
+      conn.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (focusIfEmpty && !webhookUrl()) webhookEl.focus();
   }
   ["input", "change"].forEach(function (ev) {
     webhookEl.addEventListener(ev, persistConn);
@@ -1164,11 +1244,15 @@
   function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
   function payload() {
     const d = currentDraft();
+    const a = accBySlug(state.slug);
     return {
       account: state.slug,
       mode: "full",
       theme: d ? d.title : "",
-      paid: false
+      paid: false,
+      name: a.name,
+      pronoun: a.pronoun,
+      axis: a.axis
     };
   }
   function buildCurl(body) {
@@ -1190,8 +1274,19 @@
   }
   async function sendJob() {
     const url = webhookUrl();
-    if (!url) { showBox(statusEl, "err", "接続で URL を入れて"); return; }
+    if (!url) {
+      openConn(true);
+      webhookEl.focus();
+      showBox(statusEl, "err", "初回の接続を入れて。command+shift+I の note工場ジョブ");
+      return;
+    }
     if (!state.slug) { showBox(statusEl, "err", "アカウントを選んで"); return; }
+    const d0 = currentDraft();
+    const theme = d0 ? String(d0.title || "").trim() : "";
+    if (!theme || theme === "新しい下書き") {
+      showBox(statusEl, "err", "テーマを選んで");
+      return;
+    }
     const body = payload();
     const raw = JSON.stringify(body);
     sendBtn.disabled = true;
@@ -1199,7 +1294,7 @@
     fallbackEl.classList.remove("show");
     try {
       const res = await fetch(url, { method: "POST", mode: "cors", headers: headersForCors(), body: raw });
-      if (res.ok) { showBox(statusEl, "ok", "送った。下書きは Grok Bot の note に届く"); return; }
+      if (res.ok) { showBox(statusEl, "ok", "送った。下書きはこのチャットに届く"); return; }
       showBox(statusEl, "warn", "応答は来た（" + res.status + "）。チャットを見て");
       curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
       return;
@@ -1274,6 +1369,14 @@
   }
   $("personaSendBtn").onclick = function () { sendPersona(); };
 
+  $("connPill").onclick = function () {
+    const conn = $("conn");
+    if (conn) {
+      conn.open = true;
+      conn.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (!webhookUrl()) webhookEl.focus();
+  };
   sendBtn.onclick = function () { sendJob().finally(syncSendBtn); };
   $("retryBtn").onclick = function () { sendJob().finally(syncSendBtn); };
   $("copyCurlBtn").onclick = async function () {
