@@ -236,8 +236,22 @@
     font-family: inherit; font-size: 12.5px; line-height: 1.65;
     color: var(--text); background: #fff;
     border: 1px solid var(--line); border-radius: 8px;
-    padding: 10px 12px; max-height: 140px; overflow: auto;
+    padding: 10px 12px; max-height: 160px; overflow: auto;
   }
+  .prompt-card.must-card { border-color: var(--accent); background: #f3fbf9; }
+  .img-lead { font-size: 12.5px; line-height: 1.55; margin: 0 0 10px; color: var(--text); }
+  .idea { font-size: 12.5px; line-height: 1.55; margin: 0 0 8px; color: var(--text); }
+  .must {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 6px; padding: 1px 7px; margin-right: 6px;
+    font-size: 11px; font-weight: 800; letter-spacing: .04em;
+  }
+  .toc-slot {
+    border: 2px dashed var(--accent); border-radius: 12px;
+    padding: 12px 14px; margin: 12px 0; background: #e8f8f5;
+    font-size: 13px; font-weight: 700; line-height: 1.5;
+  }
+  .insert-head { font-size: 12px; font-weight: 800; color: var(--muted); margin: 12px 0 8px; letter-spacing: .06em; }
   .img-note { margin: 10px 0 0; font-size: 12.5px; color: var(--text); }
 
   details.conn {
@@ -354,16 +368,19 @@
 
   <aside class="col-img" id="imgCol">
     <h2>画像の指示</h2>
+    <p class="img-lead">目次の下は必須。読者が項目名だけ見て本文を頭の中で組み立てなくて済むように、地図を先に見せる。</p>
     <div class="prompt-grid">
+      <div class="prompt-card must-card">
+        <div class="ph"><span>目次の下（必須）</span>
+          <button type="button" class="btn" data-copy="toc">コピー</button></div>
+        <p class="idea" id="tocIdea"></p>
+        <pre id="promptToc"></pre>
+      </div>
+      <div id="insertBox"></div>
       <div class="prompt-card">
-        <div class="ph"><span>サムネ（言葉で振り切る）</span>
+        <div class="ph"><span>サムネ（一覧用）</span>
           <button type="button" class="btn" data-copy="thumb">コピー</button></div>
         <pre id="promptThumb"></pre>
-      </div>
-      <div class="prompt-card">
-        <div class="ph"><span>図解</span>
-          <button type="button" class="btn" data-copy="zukai">コピー</button></div>
-        <pre id="promptZukai"></pre>
       </div>
       <div class="prompt-card">
         <div class="ph"><span>挿絵（絵で振り切る）</span>
@@ -388,7 +405,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const state = { slug: "", draftId: "" };
   let saveTimer = 0;
-  const prompts = { thumb: "", zukai: "", illust: "" };
+  const prompts = { thumb: "", toc: "", illust: "", inserts: [] };
 
   function accBySlug(slug) {
     for (let i = 0; i < ACCOUNTS.length; i++) if (ACCOUNTS[i].slug === slug) return ACCOUNTS[i];
@@ -469,6 +486,8 @@
     let html = "";
     let i = 0;
     let list = [];
+    let tocSlot = false;
+    const TOC_SLOT = '<div class="toc-slot"><span class="must">必須</span>目次の下。記事の地図を1枚置く。右の「目次の下」をコピーして Imagine。</div>';
     function flushList() {
       if (!list.length) return;
       html += "<ul>" + list.map(function (t) { return "<li>" + renderInline(t) + "</li>"; }).join("") + "</ul>";
@@ -479,7 +498,10 @@
       if (line.startsWith("- ")) { list.push(line.slice(2)); i++; continue; }
       flushList();
       if (line.startsWith("# ")) { html += "<h1>" + renderInline(line.slice(2)) + "</h1>"; i++; continue; }
-      if (line.startsWith("## ")) { html += "<h2>" + renderInline(line.slice(3)) + "</h2>"; i++; continue; }
+      if (line.startsWith("## ")) {
+        if (!tocSlot) { html += TOC_SLOT; tocSlot = true; }
+        html += "<h2>" + renderInline(line.slice(3)) + "</h2>"; i++; continue;
+      }
       if (line.trim() === "") { i++; continue; }
       let para = line;
       i++;
@@ -490,6 +512,7 @@
       html += "<p>" + renderInline(para) + "</p>";
     }
     flushList();
+    if (!tocSlot) html += TOC_SLOT;
     return html;
   }
 
@@ -553,6 +576,68 @@
     return out.slice(0, 8);
   }
 
+  function allH2(md) {
+    const out = [];
+    String(md || "").split("\n").forEach(function (line) {
+      const m = line.match(/^##\s+(.+)/);
+      if (m) out.push(m[1].replace(/[【】]/g, "").trim());
+    });
+    return out;
+  }
+  function clipTxt(s, n) {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n) + "…" : s;
+  }
+  function ideaForHeading(h) {
+    if (/手順|ステップ|流れ|やり方|方法|取り方|順番/.test(h)) {
+      return { kind: "手順3段", why: "左・中央・右の3つに限ると、スマホでも順序が崩れない。" };
+    }
+    if (/前|あと|変えた|やめた|比較|対比/.test(h)) {
+      return { kind: "前後対比", why: "やる前とやったあとを横に置くと、自分の位置が一秒で取れる。" };
+    }
+    if (/誤解|勘違い|デメリット|無理|理由|構造|分解/.test(h)) {
+      return { kind: "誤解と実際", why: "左に勘違い、右に実際。読み飛ばされにくい。" };
+    }
+    if (/見る|画面|場所|押す|BAN|設定|ワード/.test(h)) {
+      return { kind: "見る場所", why: "赤い丸は1つだけ。複数あると初心者が止まる。" };
+    }
+    return { kind: "構造の箱", why: "箱は2〜3個。要素を足すより削る方が読める。" };
+  }
+  function sectionBody(md, heading) {
+    const parts = String(md || "").replace(/\r\n/g, "\n").split(/^##\s+/m);
+    for (let i = 1; i < parts.length; i++) {
+      const block = parts[i];
+      const nl = block.indexOf("\n");
+      const h = (nl < 0 ? block : block.slice(0, nl)).replace(/[【】]/g, "").trim();
+      if (h === heading) return (nl < 0 ? "" : block.slice(nl + 1)).trim();
+    }
+    return "";
+  }
+  function threeFromSection(heading, body) {
+    const paras = String(body || "").split(/\n\n+/).map(function (p) {
+      return p.replace(/\*\*/g, "").replace(/\n/g, "").replace(/https?:\/\/\S+/g, "").trim();
+    }).filter(function (p) { return p.length > 4; });
+    const steps = [];
+    for (let i = 0; i < paras.length && steps.length < 3; i++) {
+      let s = paras[i].replace(/[0-9０-９]+(?:,[0-9０-９]+)*/g, "〇");
+      steps.push(clipTxt(s, 28));
+    }
+    const extra = [heading + "の入口", heading, heading + "の着地"];
+    while (steps.length < 3) steps.push(extra[steps.length]);
+    return steps;
+  }
+  function commonImgRules(extra) {
+    const lines = [
+      "ルール:",
+      "・読者がスマホで1秒で形を取れること。飾りにしない",
+      "・白〜生成り背景",
+      "・文字は枠の内側。はみ出すなら短くする",
+      "・バッジ禁止（ピル、フックタグ、予告文、フッター、ルール線）",
+      "・実在の人物写真は禁止"
+    ];
+    if (extra) lines.push(extra);
+    return lines.join("\n");
+  }
   function buildPrompts(acc, draft) {
     const title = draft ? draft.title : "";
     const md = draft ? draft.md : "";
@@ -561,10 +646,61 @@
     const vocab = (acc.vocab || []).join("、");
     const nums = numsIn(md);
     const numLine = nums.length ? nums.join("、") : "本文に数字があればそのまま。無ければ足さない";
-    const z = threeSteps(md);
+    const hs = allH2(md);
+    const map3 = (hs.length ? hs : (acc.kikaku || [])).slice(0, 3);
+    const fill = ["入口", "分岐", "着地"];
+    while (map3.length < 3) map3.push(fill[map3.length]);
+
+    const tocIdea = "アイデア: 全体地図。見出しを左から右へ3箱。中央だけ太い赤丸。数字は本文へ。";
+    const toc = [
+      "【差し込み位置】noteの自動目次のすぐ下。必須。外さない。",
+      "役割: 読者が目次の項目名だけ見て、本文を頭の中で絵に組み立てなくて済むようにする。",
+      tocIdea,
+      "",
+      "主題: " + (title || acc.axis),
+      "左: " + map3[0],
+      "中央: " + map3[1] + " ← ここだけ太い赤丸",
+      "右: " + map3[2],
+      "",
+      commonImgRules("・数字は入れない（崩れるから。数字は本文へ）"),
+      "",
+      "語彙: " + vocab,
+      "人格: " + acc.name
+    ].join("\n");
+
+    const inserts = hs.map(function (h) {
+      const idea = ideaForHeading(h);
+      const steps = threeFromSection(h, sectionBody(md, h));
+      let bodyLines;
+      if (idea.kind === "前後対比") {
+        bodyLines = ["左（前）: " + steps[0], "右（あと）: " + steps[2], "赤い丸は右だけ"];
+      } else if (idea.kind === "誤解と実際") {
+        bodyLines = ["左（よくある勘違い）: " + steps[0], "右（実際）: " + steps[1], "赤い丸は右だけ"];
+      } else if (idea.kind === "見る場所") {
+        bodyLines = ["画面のどこを見るか、太い赤丸は1つだけ", "見る場所: " + steps[1], "他のボタンや欄には丸を付けない"];
+      } else if (idea.kind === "構造の箱") {
+        bodyLines = ["箱は3つまで", "1: " + steps[0], "2: " + steps[1], "3: " + steps[2], "いちばん見せたい箱だけ太い赤丸"];
+      } else {
+        bodyLines = ["左: " + steps[0], "中央: " + steps[1] + " ← ここだけ太い赤丸", "右: " + steps[2]];
+      }
+      const text = [
+        "【差し込み位置】見出し「" + h + "」の直下。",
+        "役割: この節の構造を、本文の前に絵で渡す。読者が頭の中で組み立てなくて済む。",
+        "アイデア: " + idea.kind + "。" + idea.why,
+        "",
+        "主題: " + h
+      ].concat(bodyLines).concat([
+        "",
+        commonImgRules("・数字は入れない（崩れるから。数字は本文へ）"),
+        "",
+        "語彙: " + vocab,
+        "人格: " + acc.name
+      ]).join("\n");
+      return { heading: h, idea: idea.kind, why: idea.why, text: text };
+    });
 
     const thumb = [
-      "note記事のサムネイル。言葉で振り切る。",
+      "note記事のサムネイル。言葉で振り切る。一覧用。記事の中には入れない。",
       "",
       "ラベル: " + acc.name,
       "主見出し（2行・一番大きく）:",
@@ -583,26 +719,9 @@
       "語彙: " + vocab
     ].join("\n");
 
-    const zukai = [
-      "note記事の図解。3ステップ。",
-      "",
-      "主題: " + z.h2,
-      "左: " + z.steps[0],
-      "中央: " + z.steps[1] + " ← ここだけ太い赤丸",
-      "右: " + z.steps[2],
-      "",
-      "ルール:",
-      "・赤丸は真ん中のステップだけ",
-      "・数字は入れない（崩れるから）",
-      "・文字は枠の内側に収める。はみ出すなら短くする",
-      "・白〜生成り背景",
-      "・実在の人物写真は禁止",
-      "",
-      "語彙: " + vocab
-    ].join("\n");
-
     const illust = [
       "note記事の挿絵。絵で振り切る。文字は一切入れない。",
+      "目次の下や見出し直下の図解の代わりには使わない（地図にならないから）。",
       "",
       "場面: " + acc.scene,
       "空気: " + title,
@@ -615,7 +734,7 @@
       "世界: " + vocab
     ].join("\n");
 
-    return { thumb: thumb, zukai: zukai, illust: illust };
+    return { thumb: thumb, toc: toc, tocIdea: tocIdea, inserts: inserts, illust: illust };
   }
 
   function renderChips() {
@@ -659,7 +778,7 @@
       li.innerHTML = '<span class="sk">' + pair[0] + "</span>" + pair[1];
       src.appendChild(li);
     });
-    $("imgNote").textContent = "このチャットに「" + a.name + "でこの指示で画像」と貼れば Imagine で作る。";
+    $("imgNote").textContent = "コピーしてこのチャットに「" + a.name + "でこの指示で画像」と貼る。目次の下は外さない。";
     renderThemes();
   }
 
@@ -751,16 +870,58 @@
     $("preview").innerHTML = renderMd(d.md);
   }
 
+  function applyPrompts(p) {
+    prompts.thumb = p.thumb;
+    prompts.toc = p.toc;
+    prompts.illust = p.illust;
+    prompts.inserts = p.inserts || [];
+    $("promptThumb").textContent = p.thumb;
+    $("promptToc").textContent = p.toc;
+    $("promptIllust").textContent = p.illust;
+    $("tocIdea").textContent = p.tocIdea || "";
+    const box = $("insertBox");
+    box.innerHTML = "";
+    if (!prompts.inserts.length) {
+      const hint = document.createElement("p");
+      hint.className = "idea";
+      hint.textContent = "見出し（##）を書くと、その直下用の差し込み指示がここに並ぶ。";
+      box.appendChild(hint);
+      return;
+    }
+    const lab = document.createElement("div");
+    lab.className = "insert-head";
+    lab.textContent = "見出しの間に差し込む";
+    box.appendChild(lab);
+    prompts.inserts.forEach(function (ins, i) {
+      const card = document.createElement("div");
+      card.className = "prompt-card";
+      const ph = document.createElement("div");
+      ph.className = "ph";
+      const sp = document.createElement("span");
+      sp.textContent = (i + 1) + ". " + ins.heading;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn";
+      btn.setAttribute("data-copy", "insert");
+      btn.setAttribute("data-i", String(i));
+      btn.textContent = "コピー";
+      ph.appendChild(sp);
+      ph.appendChild(btn);
+      const idea = document.createElement("p");
+      idea.className = "idea";
+      idea.textContent = ins.idea + "。" + ins.why;
+      const pre = document.createElement("pre");
+      pre.textContent = ins.text;
+      card.appendChild(ph);
+      card.appendChild(idea);
+      card.appendChild(pre);
+      box.appendChild(card);
+    });
+  }
   function renderPrompts() {
     const a = accBySlug(state.slug);
     const d = currentDraft();
-    const p = buildPrompts(a, d || { title: "", md: "" });
-    prompts.thumb = p.thumb;
-    prompts.zukai = p.zukai;
-    prompts.illust = p.illust;
-    $("promptThumb").textContent = p.thumb;
-    $("promptZukai").textContent = p.zukai;
-    $("promptIllust").textContent = p.illust;
+    applyPrompts(buildPrompts(a, d || { title: "", md: "" }));
   }
 
   function paint() {
@@ -832,10 +993,7 @@
       const fake = { id: d ? d.id : "", title: $("titleIn").value, md: $("bodyIn").value, sample: true };
       const a = accBySlug(state.slug);
       const p = buildPrompts(a, fake);
-      prompts.thumb = p.thumb; prompts.zukai = p.zukai; prompts.illust = p.illust;
-      $("promptThumb").textContent = p.thumb;
-      $("promptZukai").textContent = p.zukai;
-      $("promptIllust").textContent = p.illust;
+      applyPrompts(p);
       return;
     }
     $("preview").innerHTML = renderMd($("bodyIn").value);
@@ -850,11 +1008,7 @@
   }
   function renderPromptsLive() {
     const a = accBySlug(state.slug);
-    const p = buildPrompts(a, { title: $("titleIn").value, md: $("bodyIn").value });
-    prompts.thumb = p.thumb; prompts.zukai = p.zukai; prompts.illust = p.illust;
-    $("promptThumb").textContent = p.thumb;
-    $("promptZukai").textContent = p.zukai;
-    $("promptIllust").textContent = p.illust;
+    applyPrompts(buildPrompts(a, { title: $("titleIn").value, md: $("bodyIn").value }));
   }
 
   async function copyText(text) {
@@ -888,12 +1042,20 @@
   };
   $("titleIn").addEventListener("input", scheduleSave);
   $("bodyIn").addEventListener("input", scheduleSave);
-  document.querySelectorAll("[data-copy]").forEach(function (btn) {
-    btn.onclick = async function () {
-      const key = btn.getAttribute("data-copy");
-      await copyText(prompts[key] || "");
-      flash(btn);
-    };
+  $("imgCol").addEventListener("click", async function (e) {
+    const btn = e.target.closest("[data-copy]");
+    if (!btn) return;
+    const key = btn.getAttribute("data-copy");
+    const idx = btn.getAttribute("data-i");
+    let text = "";
+    if (key === "insert") {
+      const ins = prompts.inserts[Number(idx)] || {};
+      text = ins.text || "";
+    } else {
+      text = prompts[key] || "";
+    }
+    await copyText(text);
+    flash(btn);
   });
 
   const webhookEl = $("webhook");
