@@ -636,30 +636,6 @@
     return a + "\n" + b;
   }
 
-  function firstH2(md) {
-    const m = String(md || "").match(/^##\s+(.+)$/m);
-    return m ? m[1].replace(/[【】]/g, "").trim() : "";
-  }
-  function threeSteps(md) {
-    const h2 = firstH2(md) || "手順";
-    const parts = String(md || "").replace(/\r\n/g, "\n").split(/^##\s+.+$/m);
-    const body = (parts[1] || "").trim();
-    const paras = body.split(/\n\n+/).map(function (p) {
-      return p.replace(/\*\*/g, "").replace(/\n/g, "").replace(/https?:\/\/\S+/g, "").trim();
-    }).filter(function (p) { return p.length > 4; });
-    const steps = [];
-    for (let i = 0; i < paras.length && steps.length < 3; i++) {
-      let s = paras[i];
-      s = s.replace(/[0-9０-９]+(?:,[0-9０-９]+)*/g, "〇");
-      if (s.length > 32) s = s.slice(0, 30) + "…";
-      steps.push(s);
-    }
-    while (steps.length < 3) {
-      const extra = [h2 + "の前", h2, h2 + "のあと"];
-      steps.push(extra[steps.length]);
-    }
-    return { h2: h2, steps: steps };
-  }
   function numsIn(md) {
     const src = stripMeta(md);
     const re = /(?:^|[^A-Za-z0-9０-９])([0-9０-９]+(?:,[0-9０-９]+)*(?:万|円|時間|ヶ月|日|名|P)?)/g;
