@@ -1125,34 +1125,49 @@
     applyPrompts(buildPrompts(a, { title: $("titleIn").value, md: $("bodyIn").value }));
   }
 
-  async function copyText(text) {
+  const copyTimers = new WeakMap();
+  let latestCopy = 0;
+  async function copyText(btn, text) {
+    const request = ++latestCopy;
+    btn.dataset.label ??= btn.textContent;
+    clearTimeout(copyTimers.get(btn));
+    btn.classList.remove("copied");
+    btn.textContent = btn.dataset.label;
+    let ok = false;
     try {
       await navigator.clipboard.writeText(text);
-      return true;
-    } catch (e) {
+      ok = true;
+    } catch {
+      // 別のコピーが始まっていたら、古い内容を後から書き込まない。
+      if (request !== latestCopy) return;
       const ta = document.createElement("textarea");
       ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
+      ta.readOnly = true;
+      ta.style.cssText = "position:fixed;left:-9999px";
+      const previous = document.activeElement;
       document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch (e2) {}
-      document.body.removeChild(ta);
-      return true;
+      try {
+        ta.select();
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      } finally {
+        ta.remove();
+        previous?.focus?.({ preventScroll: true });
+      }
     }
-  }
-  function flash(btn) {
-    btn.classList.add("copied");
-    const prev = btn.textContent;
-    btn.textContent = "コピーした";
-    setTimeout(function () { btn.classList.remove("copied"); btn.textContent = prev; }, 1400);
+    if (request !== latestCopy) return;
+    btn.classList.toggle("copied", ok);
+    btn.textContent = ok ? "コピーした" : "失敗。手動でコピーしてください";
+    copyTimers.set(btn, setTimeout(function () {
+      btn.classList.remove("copied");
+      btn.textContent = btn.dataset.label;
+    }, ok ? 1400 : 4000));
   }
 
   $("addBtn").onclick = addDraft;
   $("copyBodyBtn").onclick = async function () {
-    await copyText($("bodyIn").value);
-    flash($("copyBodyBtn"));
+    await copyText($("copyBodyBtn"), $("bodyIn").value);
   };
   $("titleIn").addEventListener("input", scheduleSave);
   $("bodyIn").addEventListener("input", scheduleSave);
@@ -1168,8 +1183,7 @@
     } else {
       text = prompts[key] || "";
     }
-    await copyText(text);
-    flash(btn);
+    await copyText(btn, text);
   });
 
   const webhookEl = $("webhook");
@@ -1316,8 +1330,7 @@
       openConn(true);
       showBox(st, "err", "送信先の URL を入力してください。");
       if (persona) {
-        await copyText(body.persona);
-        flash($("personaCopyBtn"));
+        await copyText($("personaCopyBtn"), body.persona);
       }
       return;
     }
@@ -1377,8 +1390,7 @@
     showBox($("personaStatus"), "ok", "残した");
   };
   $("personaCopyBtn").onclick = async function () {
-    await copyText($("personaMd").value);
-    flash($("personaCopyBtn"));
+    await copyText($("personaCopyBtn"), $("personaMd").value);
   };
   $("personaResetBtn").onclick = function () {
     const slug = state.slug;
@@ -1401,8 +1413,7 @@
   $("simpleBtn").onclick = function () { retry(true); };
   $("copyCurlBtn").onclick = async function () {
     if (!curlBox.value) return;
-    await copyText(curlBox.value);
-    flash($("copyCurlBtn"));
+    await copyText($("copyCurlBtn"), curlBox.value);
   };
 
   window.addEventListener("beforeunload", flushSave);
