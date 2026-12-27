@@ -195,7 +195,7 @@
     background: var(--accent-d); color: #fff; border-color: var(--accent-d);
   }
   .btn.primary:hover { filter: brightness(1.08); color: #fff; }
-  .btn.primary:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
   .btn.copied { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
 
   .dlist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -393,7 +393,7 @@
           <button type="button" class="btn" id="personaResetBtn">初期に戻す</button>
           <button type="button" class="btn" id="personaSendBtn">正本に送る</button>
         </div>
-        <div id="personaStatus" class="status"></div>
+        <div id="personaStatus" class="status" role="status"></div>
       </details>
       <div class="theme-head">テーマ 10</div>
       <div class="themes" id="pThemes"></div>
@@ -404,12 +404,14 @@
         </div>
         <button type="button" class="btn primary" id="sendBtn">下書きを作る</button>
       </div>
-      <div id="status" class="status"></div>
+      <div id="status" class="status" role="status"></div>
       <div id="fallback" class="fallback">
-        <textarea id="curlBox" readonly></textarea>
+        <p class="hint" id="retryHint"></p>
+        <textarea id="curlBox" readonly aria-label="再送用の curl コマンド"></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
           <button type="button" class="btn" id="copyCurlBtn">curl をコピー</button>
-          <button type="button" class="btn" id="retryBtn">もう一度送る</button>
+          <button type="button" class="btn" id="retryBtn">再送する</button>
+          <button type="button" class="btn" id="simpleBtn" hidden>簡易送信を試す</button>
         </div>
       </div>
     </section>
@@ -1040,7 +1042,7 @@
     renderList();
     renderEditor();
     renderPrompts();
-    syncSendBtn();
+    clearStaleRetry();
     syncConnUi();
   }
 
@@ -1060,6 +1062,7 @@
     renderList();
     renderEditor();
     renderPrompts();
+    clearStaleRetry();
   }
 
   function addDraft() {
@@ -1175,6 +1178,10 @@
   const statusEl = $("status");
   const fallbackEl = $("fallback");
   const curlBox = $("curlBox");
+  const personaBtn = $("personaSendBtn");
+  const pendingFlag = "nf_sending";
+  let sending = false;
+  let retryRequest = null;
 
   function webhookUrl() { return (webhookEl.value || "").trim(); }
   function senderKey() { return (keyEl.value || "").trim(); }
@@ -1183,7 +1190,7 @@
       localStorage.setItem(LS_WEBHOOK, webhookEl.value.trim());
       localStorage.setItem(LS_KEY, keyEl.value);
     } catch (e) {}
-    syncSendBtn();
+    clearStaleRetry();
     syncConnUi();
   }
   function syncConnUi() {
@@ -1192,9 +1199,11 @@
     const pill = $("connPill");
     const meta = $("connMeta");
     const hint = $("connSummaryHint");
-    sendBtn.disabled = false;
+    sendBtn.disabled = personaBtn.disabled = sending;
+    $("retryBtn").disabled = $("simpleBtn").disabled = sending;
+    sendBtn.textContent = sending ? "送信中…" : n ? "下書きを作る" : "先に接続する";
+    personaBtn.textContent = sending ? "送信中…" : "正本に送る";
     if (n) {
-      sendBtn.textContent = "下書きを作る";
       if (pill) {
         pill.textContent = "接続済み";
         pill.classList.add("on");
@@ -1204,7 +1213,6 @@
       if (meta) meta.textContent = t;
       if (hint) hint.textContent = "接続済み";
     } else {
-      sendBtn.textContent = "先に接続する";
       if (pill) {
         pill.textContent = "未接続";
         pill.classList.remove("on");
@@ -1213,15 +1221,11 @@
       if (hint) hint.textContent = "まだ";
     }
   }
-  function syncSendBtn() {
-    syncConnUi();
-  }
   function loadConn() {
     try {
       webhookEl.value = localStorage.getItem(LS_WEBHOOK) || "";
       keyEl.value = localStorage.getItem(LS_KEY) || "";
     } catch (e) {}
-    syncSendBtn();
     syncConnUi();
   }
   function openConn(focusIfEmpty) {
@@ -1242,71 +1246,127 @@
     el.textContent = text;
   }
   function shellQuote(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
-  function payload() {
-    const d = currentDraft();
+  function payload(persona) {
     const a = accBySlug(state.slug);
+    if (persona) {
+      return { account: state.slug, mode: "persona", persona: $("personaMd").value, theme: a.name + "の人格" };
+    }
     return {
       account: state.slug,
       mode: "full",
-      theme: d ? d.title : "",
+      theme: $("titleIn").value,
       paid: false,
       name: a.name,
       pronoun: a.pronoun,
       axis: a.axis
     };
   }
-  function buildCurl(body) {
-    const url = webhookUrl();
-    const key = senderKey();
+  function buildCurl({ url, key, raw }) {
     let cmd = "curl -sS -X POST " + shellQuote(url) + " \\\n  -H " + shellQuote("Content-Type: application/json");
     if (key) {
       cmd += " \\\n  -H " + shellQuote("Authorization: " + key);
       cmd += " \\\n  -H " + shellQuote("X-Webhook-Key: " + key);
     }
-    cmd += " \\\n  -d " + shellQuote(JSON.stringify(body));
+    cmd += " \\\n  -d " + shellQuote(raw);
     return cmd;
   }
-  function headersForCors() {
+  function headersForCors(key) {
     const h = { "Content-Type": "application/json" };
-    const key = senderKey();
     if (key) { h.Authorization = key; h["X-Webhook-Key"] = key; }
     return h;
   }
-  async function sendJob() {
+  // 送信時の値と画面を照合する。接続や題を変えた後に古い依頼を再送しない。
+  function isCurrent(req) {
+    return req.url === webhookUrl() && req.key === senderKey()
+      && (req.persona || req.draftId === state.draftId)
+      && req.raw === JSON.stringify(payload(req.persona));
+  }
+  function clearRetry() {
+    retryRequest = null;
+    curlBox.value = "";
+    fallbackEl.classList.remove("show");
+  }
+  function clearStaleRetry() {
+    if (retryRequest && !isCurrent(retryRequest)) {
+      const st = retryRequest.persona ? $("personaStatus") : statusEl;
+      showBox(st, "warn", "変更前の送信結果が分かりません。再送前にチャットを確認してください。");
+      clearRetry();
+    }
+  }
+  $("titleIn").addEventListener("input", clearStaleRetry);
+  $("personaMd").addEventListener("input", clearStaleRetry);
+
+  async function send(persona, simple = false) {
+    if (sending) return;
+    const st = persona ? $("personaStatus") : statusEl;
+    const label = persona ? "人格" : "下書き依頼";
+    const body = payload(persona);
     const url = webhookUrl();
+    const key = senderKey();
+    if (simple && key) return;
+    if (!state.slug) return showBox(st, "err", "アカウントを選んでください。");
+    if (persona) {
+      const map = loadPersonaMap();
+      map[state.slug] = body.persona;
+      try { savePersonaMap(map); } catch {
+        return showBox(st, "err", "このブラウザに保存できなかったため、送信していません。");
+      }
+    }
     if (!url) {
       openConn(true);
-      webhookEl.focus();
-      showBox(statusEl, "err", "初回の接続を入れて。command+shift+I の note工場ジョブ");
+      showBox(st, "err", "送信先の URL を入力してください。");
+      if (persona) {
+        await copyText(body.persona);
+        flash($("personaCopyBtn"));
+      }
       return;
     }
-    if (!state.slug) { showBox(statusEl, "err", "アカウントを選んで"); return; }
-    const d0 = currentDraft();
-    const theme = d0 ? String(d0.title || "").trim() : "";
-    if (!theme || theme === "新しい下書き") {
-      showBox(statusEl, "err", "テーマを選んで");
-      return;
+    if (!persona && (!body.theme.trim() || body.theme.trim() === "新しい下書き")) {
+      return showBox(st, "err", "テーマを選んでください。");
     }
-    const body = payload();
-    const raw = JSON.stringify(body);
-    sendBtn.disabled = true;
-    sendBtn.textContent = "送っている…";
-    fallbackEl.classList.remove("show");
+    if (retryRequest && retryRequest.persona === persona && isCurrent(retryRequest)) {
+      const note = simple ? "簡易送信では受付結果が分かりません。" : "";
+      if (!confirm(note + "すでに届いていると重複します。" + label + "を再送しますか？")) return;
+    }
+    const req = { url, key, persona, draftId: state.draftId, raw: JSON.stringify(body) };
+    clearRetry();
+    sending = true;
+    syncConnUi();
+    showBox(st, "warn", label + "を送信中です。");
+    // 再読み込みに備えて送信中の印だけを残す。依頼内容やキーは保存しない。
+    try { sessionStorage.setItem(pendingFlag, "1"); } catch {}
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    let response;
     try {
-      const res = await fetch(url, { method: "POST", mode: "cors", headers: headersForCors(), body: raw });
-      if (res.ok) { showBox(statusEl, "ok", "送った。下書きはこのチャットに届く"); return; }
-      showBox(statusEl, "warn", "応答は来た（" + res.status + "）。チャットを見て");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
-      return;
-    } catch (err) {}
-    try {
-      await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: raw });
-      showBox(statusEl, "warn", "送ったつもり。チャットを見て");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
-    } catch (err2) {
-      showBox(statusEl, "err", "直接送れなかった。下をコピー");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
+      response = await fetch(url, {
+        method: "POST", mode: simple ? "no-cors" : "cors", signal: controller.signal,
+        headers: simple ? { "Content-Type": "text/plain" } : headersForCors(key), body: req.raw
+      });
+    } catch {
+      // 受付後に応答だけ失われた可能性がある。自動では再送しない。
+    } finally {
+      clearTimeout(timer);
+      try { sessionStorage.removeItem(pendingFlag); } catch {}
+      sending = false;
+      syncConnUi();
     }
+    const current = isCurrent(req);
+    const subject = (current ? "" : "変更前の") + label;
+    if (response && response.ok) {
+      showBox(st, "ok", subject + "を送りました。Grok Bot の note チャットを確認してください。");
+      return;
+    }
+    const reason = controller.signal.aborted ? "応答待ちが30秒を超えました。" :
+      response && response.status ? "応答コードは " + response.status + " です。" : "";
+    showBox(st, "warn", subject + "の受付結果が分かりません。" + reason + "再送前にチャットを確認してください。");
+    if (!current) return;
+    retryRequest = req;
+    $("retryHint").textContent = label + "が届いていると重複します。送信先やキーを含むコマンドは共有しないでください。";
+    $("retryBtn").textContent = label + "を再送する";
+    $("simpleBtn").hidden = !!key;
+    curlBox.value = buildCurl(req);
+    fallbackEl.classList.add("show");
   }
 
   $("personaSaveBtn").onclick = function () {
@@ -1326,59 +1386,19 @@
     delete map[slug];
     savePersonaMap(map);
     $("personaMd").value = PERSONAS[slug] || "";
+    clearStaleRetry();
     $("personaMd").setAttribute("data-slug", slug);
     showBox($("personaStatus"), "ok", "初期に戻した");
   };
-  async function sendPersona() {
-    const slug = state.slug;
-    const acc = accBySlug(slug);
-    const text = $("personaMd").value;
-    const map = loadPersonaMap();
-    map[slug] = text;
-    savePersonaMap(map);
-    const st = $("personaStatus");
-    const url = webhookUrl();
-    if (!url) {
-      await copyText(text);
-      flash($("personaCopyBtn"));
-      showBox(st, "err", "接続で URL を入れて");
-      return;
-    }
-    const body = {
-      account: slug,
-      mode: "persona",
-      persona: text,
-      theme: acc.name + "の人格"
-    };
-    const raw = JSON.stringify(body);
-    try {
-      const res = await fetch(url, { method: "POST", mode: "cors", headers: headersForCors(), body: raw });
-      if (res.ok) { showBox(st, "ok", "送った。下書きは Grok Bot の note に届く"); return; }
-      showBox(st, "warn", "応答は来た（" + res.status + "）。チャットを見て");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
-      return;
-    } catch (err) {}
-    try {
-      await fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: raw });
-      showBox(st, "warn", "送ったつもり。チャットを見て");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
-    } catch (err2) {
-      showBox(st, "err", "直接送れなかった。下をコピー");
-      curlBox.value = buildCurl(body); fallbackEl.classList.add("show");
-    }
+  $("connPill").onclick = function () { openConn(true); };
+  sendBtn.onclick = function (e) { if (e.detail < 2) send(false); };
+  personaBtn.onclick = function (e) { if (e.detail < 2) send(true); };
+  function retry(simple) {
+    clearStaleRetry();
+    if (retryRequest) send(retryRequest.persona, simple);
   }
-  $("personaSendBtn").onclick = function () { sendPersona(); };
-
-  $("connPill").onclick = function () {
-    const conn = $("conn");
-    if (conn) {
-      conn.open = true;
-      conn.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    if (!webhookUrl()) webhookEl.focus();
-  };
-  sendBtn.onclick = function () { sendJob().finally(syncSendBtn); };
-  $("retryBtn").onclick = function () { sendJob().finally(syncSendBtn); };
+  $("retryBtn").onclick = function () { retry(false); };
+  $("simpleBtn").onclick = function () { retry(true); };
   $("copyCurlBtn").onclick = async function () {
     if (!curlBox.value) return;
     await copyText(curlBox.value);
@@ -1394,6 +1414,11 @@
     if (saved && accBySlug(saved).slug === saved) start = saved;
   } catch (e) {}
   switchAccount(start);
+  try {
+    if (sessionStorage.getItem(pendingFlag)) {
+      showBox(statusEl, "warn", "前回の送信結果が分かりません。再送前にチャットを確認してください。");
+    }
+  } catch {}
 })();
 
 </script>
