@@ -428,7 +428,7 @@
         <textarea class="body" id="bodyIn" placeholder="本文" spellcheck="false"></textarea>
         <div class="preview"><div class="md-body" id="preview"></div></div>
       </div>
-      <div class="save-dot" id="saveDot"></div>
+      <div class="save-dot" id="saveDot" role="status"></div>
     </section>
 
     <details class="conn" id="conn">
@@ -487,6 +487,7 @@
   const $ = function (id) { return document.getElementById(id); };
   const state = { slug: "", draftId: "" };
   let saveTimer = 0;
+  let unsaved = false;
   const prompts = { thumb: "", toc: "", illust: "", inserts: [] };
 
 
@@ -917,6 +918,7 @@
   }
 
   function pickTheme(title) {
+    if (!leaveDraft()) return;
     const slug = state.slug;
     const exist = userDrafts(slug).filter(function (x) { return x.title === title; })[0];
     if (exist) {
@@ -1047,6 +1049,7 @@
   }
 
   function switchAccount(slug) {
+    if (!leaveDraft()) return;
     state.slug = slug;
     try { localStorage.setItem(LS_SLUG, slug); } catch (e) {}
     const list = listFor(slug);
@@ -1056,7 +1059,7 @@
   }
 
   function selectDraft(id) {
-    flushSave();
+    if (!leaveDraft()) return;
     state.draftId = id;
     $("saveDot").textContent = "";
     renderList();
@@ -1066,6 +1069,7 @@
   }
 
   function addDraft() {
+    if (!leaveDraft()) return;
     const slug = state.slug;
     const item = {
       id: "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -1082,39 +1086,52 @@
     $("titleIn").focus();
   }
 
-  function persistUserEdit() {
-    const d = currentDraft();
-    if (!d || d.sample) return;
-    const arr = userDrafts(state.slug).map(function (x) {
-      if (x.id !== d.id) return x;
-      return {
-        id: x.id,
-        title: $("titleIn").value,
-        md: $("bodyIn").value,
-        created: x.created
-      };
-    });
-    setUserDrafts(state.slug, arr);
-    $("saveDot").textContent = "残した";
-  }
   function flushSave() {
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = 0; persistUserEdit(); }
+    if (!unsaved) return true;
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    // 一覧の先頭で補完せず、実際に編集中の下書きだけを書き換える。
+    const map = loadMap();
+    const drafts = map[state.slug];
+    const draft = Array.isArray(drafts) && drafts.find((d) => d.id === state.draftId);
+    if (!draft) {
+      $("saveDot").textContent = "保存先が見つかりません。題と本文をコピーしてください。";
+      return false;
+    }
+    draft.title = $("titleIn").value;
+    draft.md = $("bodyIn").value;
+    try {
+      saveMap(map);
+    } catch {
+      $("saveDot").textContent = "保存できません。題と本文をコピーしてください。";
+      return false;
+    }
+    unsaved = false;
+    $("saveDot").textContent = "残した";
+    return true;
+  }
+  function leaveDraft() {
+    if (flushSave()) return true;
+    if (!confirm("変更を保存できませんでした。変更を破棄して移動しますか？")) return false;
+    unsaved = false;
+    return true;
   }
   function scheduleSave() {
-    const d = currentDraft();
-    if (!d || d.sample) {
+    if (!state.draftId || state.draftId === "sample") {
       $("preview").innerHTML = renderMd($("bodyIn").value);
-      const fake = { id: d ? d.id : "", title: $("titleIn").value, md: $("bodyIn").value, sample: true };
+      const fake = { id: state.draftId, title: $("titleIn").value, md: $("bodyIn").value, sample: true };
       const a = accBySlug(state.slug);
       const p = buildPrompts(a, fake);
       applyPrompts(p);
       return;
     }
+    unsaved = true;
+    $("saveDot").textContent = "保存中…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 280);
     $("preview").innerHTML = renderMd($("bodyIn").value);
     renderListTitleLive();
     renderPromptsLive();
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { saveTimer = 0; persistUserEdit(); }, 280);
   }
   function renderListTitleLive() {
     const on = document.querySelector(".ditem.on .ttl");
@@ -1416,7 +1433,12 @@
     await copyText($("copyCurlBtn"), curlBox.value);
   };
 
-  window.addEventListener("beforeunload", flushSave);
+  window.addEventListener("beforeunload", function (event) {
+    if (!flushSave()) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  });
 
   loadConn();
   let start = "kenta";
